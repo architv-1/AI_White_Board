@@ -1,5 +1,5 @@
 
-import { integer, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import { integer, jsonb, pgTable, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -9,14 +9,6 @@ export const users = pgTable("users", {
   credits: integer("credits").default(3),
 });
 
-export const posts = pgTable("posts", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  content: text("content"),
-  authorId: integer("author_id").references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
 export const projects = pgTable("projects", {
   id: serial("id").primaryKey(),
   projectId: varchar("project_id", { length: 255 }).notNull().unique(),
@@ -24,6 +16,17 @@ export const projects = pgTable("projects", {
   userEmail: varchar("user_email", { length: 255 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const WhiteBoardData = pgTable("whiteboardData", {
+   id: serial("id").primaryKey(),
+   projectId: varchar("project_id").notNull().unique().references(() => projects.projectId),
+   elements:jsonb("elements"),
+   appState:jsonb("app_state"),
+   files:jsonb("files"),
+   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+
+   
+})
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
