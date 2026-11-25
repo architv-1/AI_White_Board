@@ -11,8 +11,8 @@ const inter = Inter({subsets:['latin'],variable:'--font-sans'});
 const outfit = Outfit({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Next.js Premium Startup Boilerplate",
-  description: "Created using the ultimate interactive Next.js stack generator CLI.",
+  title: "Kavro — Visual Whiteboard & Diagram Workspace",
+  description: "Sketch ideas, add sticky notes and icons, and build diagrams on an infinite auto-saving whiteboard.",
 };
 
 const isClerkConfigured =
@@ -35,7 +35,10 @@ export default function RootLayout({
   }
 
   return (
-    <ClerkProvider>
+    <ClerkProvider
+      signInForceRedirectUrl="/dashboard"
+      signUpForceRedirectUrl="/dashboard"
+    >
       <html lang="en">
         <body className={outfit.className}>
           <Provider>

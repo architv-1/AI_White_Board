@@ -64,7 +64,7 @@ function CreateNewBoardDialog() {
             <Dialog open={dialog} onOpenChange={setDialog}>
                 <DialogTrigger
                     render={
-                        <Button className="w-full">
+                        <Button className="w-full bg-[#7ee0b3] hover:bg-[#69d4a3] text-[#0d2e22] border border-[#5fc797] font-semibold shadow-xs cursor-pointer">
                             <Plus />Create New Board
                         </Button>
                     }

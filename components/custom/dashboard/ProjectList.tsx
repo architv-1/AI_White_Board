@@ -96,9 +96,9 @@ function ProjectList() {
                                 <Link
                                     key={project.projectId}
                                     href={`/workspace/${project.projectId}`}
-                                    className="group rounded-xl border bg-white overflow-hidden transition hover:shadow-md hover:border-gray-300"
+                                    className="group rounded-xl border border-[#d6ebe0] bg-white overflow-hidden transition hover:shadow-md hover:shadow-emerald-950/5 hover:border-[#7ee0b3]"
                                 >
-                                    <div className="aspect-video w-full bg-gray-50 border-b overflow-hidden flex items-center justify-center">
+                                    <div className="aspect-video w-full bg-[#f4faf7] border-b border-[#e2f1e9] overflow-hidden flex items-center justify-center">
                                         {project.previewImage ? (
                                             <img
                                                 src={project.previewImage}
@@ -106,7 +106,7 @@ function ProjectList() {
                                                 className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                                             />
                                         ) : (
-                                            <div className="flex flex-col items-center gap-1.5 text-gray-400">
+                                            <div className="flex flex-col items-center gap-1.5 text-[#6b8f80]">
                                                 <LayoutGrid className="w-7 h-7" />
                                                 <span className="text-xs">No preview yet</span>
                                             </div>
@@ -114,7 +114,7 @@ function ProjectList() {
                                     </div>
                                     <div className="p-4 flex items-center justify-between gap-2">
                                         <div className="min-w-0">
-                                            <h3 className="font-semibold text-gray-900 truncate group-hover:text-blue-600 transition-colors">
+                                            <h3 className="font-semibold text-[#102a21] truncate group-hover:text-[#1f7a58] transition-colors">
                                                 {project.projectName}
                                             </h3>
                                             <div className="flex items-center gap-1.5 mt-1 text-xs text-gray-500">
