@@ -16,10 +16,38 @@ import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useUser } from "@clerk/nextjs"
 import CreateNewBoardDialog from "./CreateNewBoardDialog"
+import axios from "axios"
+import { useEffect, useState } from "react"
 
 export function AppSidebar() {
     const path = usePathname()
     const { user } = useUser()
+    const [projectCount, setProjectCount] = useState(0)
+    const totalLimit = 3
+
+    const fetchProjectCount = async () => {
+        try {
+            const result = await axios.get("/api/projects")
+            if (Array.isArray(result.data)) {
+                setProjectCount(result.data.length)
+            }
+        } catch (error) {
+            console.error("Failed to fetch project count:", error)
+        }
+    }
+
+    useEffect(() => {
+        if (!user) return
+        fetchProjectCount()
+
+        const handleProjectsUpdated = () => {
+            fetchProjectCount()
+        }
+        window.addEventListener("projects-updated", handleProjectsUpdated)
+        return () => window.removeEventListener("projects-updated", handleProjectsUpdated)
+    }, [user])
+
+    const progressValue = Math.min(100, Math.round((projectCount / totalLimit) * 100))
     return (
         <Sidebar>
             <SidebarHeader>
@@ -75,8 +103,10 @@ export function AppSidebar() {
             <SidebarFooter>
                 <CreateNewBoardDialog/>
                 <div className="p-4 my-3 ">
-                    <h2 className="text-sm flex justify-between">2 files created <span>Total 3</span></h2>
-                    <Progress value={66} className="h-2 mt-2" />
+                    <h2 className="text-sm flex justify-between">
+                        {projectCount} {projectCount === 1 ? "file" : "files"} created <span>Total {totalLimit}</span>
+                    </h2>
+                    <Progress value={progressValue} className="h-2 mt-2" />
                 </div>
                 <div className="flex items-center gap-2 p-4 border rounded-md">
                     {user?.imageUrl ? (

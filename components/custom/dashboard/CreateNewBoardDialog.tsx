@@ -31,21 +31,33 @@ function CreateNewBoardDialog() {
             })
             return 
         }
-        setLoading(true)
-        const projectId = crypto.randomUUID()
-        const result = await axios.post("/api/projects",{
-            projectName: workspaceName,
-            projectId: projectId
-        })
 
-        console.log(result?.data)
-        toast.add({
-            type: "success",
-            title: "New Workspace Created",
-        })
-        setLoading(false)
-        setDialog(false)
-        route.push(`/workspace/${projectId}`)
+        try {
+            setLoading(true)
+            const projectId = crypto.randomUUID()
+            const result = await axios.post("/api/projects", {
+                projectName: workspaceName,
+                projectId: projectId
+            })
+
+            console.log(result?.data)
+            window.dispatchEvent(new Event("projects-updated"))
+            toast.add({
+                type: "success",
+                title: "New Workspace Created",
+            })
+            setDialog(false)
+            route.push(`/workspace/${projectId}`)
+        } catch (error: any) {
+            const message = error?.response?.data?.error || "Failed to create workspace"
+            toast.add({
+                type: "error",
+                title: error?.response?.status === 403 ? "Insufficient Credits" : "Error",
+                description: message,
+            })
+        } finally {
+            setLoading(false)
+        }
     }
     return (
         <div>

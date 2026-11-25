@@ -4,19 +4,21 @@ import React from 'react'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from '@/components/ui/button'
-import { Save, Share2 } from 'lucide-react'
+import { Download, Save, Share2 } from 'lucide-react'
 
 
 type Props = {
     selectedTab: any
+    onExport: any
+    projectName?: string
 }
 
-function WorkspaceHeader({ selectedTab }: Props) {
+function WorkspaceHeader({ selectedTab, onExport, projectName }: Props) {
     return (
         <div className="p-3 border-b flex justify-between items-center">
             <div className="flex items-center gap-3">
                 <Image src="/logo.svg" alt="Logo" width={50} height={50} />
-                <h2>Workspace Name</h2>
+                <h2 className="">{projectName || 'Workspace'}</h2>
             </div>
 
             {/* Switch Tabs */}
@@ -34,6 +36,7 @@ function WorkspaceHeader({ selectedTab }: Props) {
             <div className=" flex gap-2">
                 <Button><Save /> Save</Button>
                 <Button variant="outline"><Share2 /> Share</Button>
+                <Button onClick={onExport}><Download /> Export</Button>
             </div>
 
         </div>

@@ -1,12 +1,17 @@
-import { db, WhiteBoardData } from '@/db';
-import { currentUser } from '@clerk/nextjs/server';
+import { db, projects, WhiteBoardData } from '@/db';
+import { auth } from '@clerk/nextjs/server';
+import { eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(req: NextRequest) {
     try {
-        const { projectId, elements, appState, files } = await req.json();
-        const user = await currentUser();
-        if (!user) {
+        const body = await req.json();
+        const rawProjectId = body?.projectId;
+        const projectId = Array.isArray(rawProjectId) ? rawProjectId[0] : rawProjectId;
+        const { elements, appState, files, base64ImagePreview } = body;
+
+        const { userId } = await auth();
+        if (!userId) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
@@ -14,19 +19,46 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "ProjectId information is missing" }, { status: 400 });
         }
 
+        const existingProject = await db
+            .select({ projectId: projects.projectId })
+            .from(projects)
+            .where(eq(projects.projectId, projectId))
+            .limit(1);
+
+        if (existingProject.length === 0) {
+            return NextResponse.json({ error: "Project not found" }, { status: 404 });
+        }
+
+        const sanitizedAppState = appState && typeof appState === 'object'
+            ? { ...appState, collaborators: undefined }
+            : appState ?? null;
+
+        const updateSet: {
+            elements: any;
+            appState: any;
+            files: any;
+            updatedAt: Date;
+            previewImage?: string | null;
+        } = {
+            elements: elements ?? [],
+            appState: sanitizedAppState,
+            files: files ?? {},
+            updatedAt: new Date(),
+        };
+
+        if (base64ImagePreview !== undefined) {
+            updateSet.previewImage = base64ImagePreview;
+        }
+
         const result = await db.insert(WhiteBoardData).values({
             projectId: projectId,
-            elements: elements,
-            appState: appState,
-            files: files
+            elements: elements ?? [],
+            appState: sanitizedAppState,
+            files: files ?? {},
+            previewImage: base64ImagePreview ?? null
         }).onConflictDoUpdate({
             target: WhiteBoardData.projectId,
-            set: {
-                elements: elements,
-                appState: appState,
-                files: files,
-                updatedAt: new Date()
-            }
+            set: updateSet
         }).returning();
 
         return NextResponse.json(result[0] ?? { success: true });

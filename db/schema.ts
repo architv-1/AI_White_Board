@@ -23,6 +23,7 @@ export const WhiteBoardData = pgTable("whiteboardData", {
    elements:jsonb("elements"),
    appState:jsonb("app_state"),
    files:jsonb("files"),
+   previewImage:text("preview_image"),
    updatedAt: timestamp("updated_at").defaultNow().notNull(),
 
    

@@ -1,5 +1,5 @@
 "use client"
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import "@excalidraw/excalidraw/index.css"
 import axios from 'axios';
@@ -8,6 +8,7 @@ import { toast } from '@/components/ui/toast';
 import './whiteboard.css'
 import {
   ArrowRight,
+  Bot,
   Circle,
   Code2,
   Diamond,
@@ -15,10 +16,12 @@ import {
   Frame,
   Hand,
   ImageIcon,
+  MessageSquareText,
   Minus,
   MousePointer2,
   Pencil,
   Shapes,
+  Smile,
   Sparkle,
   Sparkles,
   Square,
@@ -29,8 +32,9 @@ import {
 import { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import FloatingProperties from './FloatingProperties';
-import { Button } from '@/components/ui/button';
 import AiFloatingSidebar from './AiFloatingSidebar';
+import AddNotesPopover from './AddNotesPopover';
+import EmojiIconsPicker from './EmojiIconsPicker';
 
 
 const tools = [
@@ -96,15 +100,67 @@ const Excalidraw = dynamic(
   { ssr: false }
 );
 
-function Whiteboard() {
+type Props = {
+  onApiReady?: (api: ExcalidrawImperativeAPI) => void
+  canSave?: boolean
+}
+
+function Whiteboard({ onApiReady, canSave = true }: Props) {
   const [excalidrawAPI, setExcalidrawAPI] = useState<ExcalidrawImperativeAPI | null>(null);
   const saveTimeRef = useRef<any>(null)
+  const canSaveRef = useRef(canSave)
+  const hasPendingSaveRef = useRef(false)
+  const latestSceneRef = useRef<{ elements: readonly any[]; appState: any; files: any } | null>(null)
   const { projectid } = useParams()
   const [activeTool, setActiveTool] = useState("selection")
   const [moreToolsOpen, setMoreToolsOpen] = useState(false)
   const [selectedElement, setSelectedElement] = useState<any>(null)
   const [canvasState, setCanvasState] = useState<any>(null)
-  const [showAISidebar, setShowAISidebar] = useState(false)
+  const [activeDockPanel, setActiveDockPanel] = useState<'none' | 'notes' | 'emoji' | 'ai'>('none')
+
+  useEffect(() => {
+    canSaveRef.current = canSave
+  }, [canSave])
+
+  useEffect(() => {
+    const flushPendingSave = () => {
+      if (!canSaveRef.current || !hasPendingSaveRef.current || !latestSceneRef.current || !projectid) {
+        return
+      }
+      const { elements, appState, files } = latestSceneRef.current
+      const payload = JSON.stringify({
+        elements,
+        appState: appState ? { ...appState, collaborators: undefined } : null,
+        files,
+        projectId: Array.isArray(projectid) ? projectid[0] : projectid,
+      })
+
+      hasPendingSaveRef.current = false
+      if (saveTimeRef.current) {
+        clearTimeout(saveTimeRef.current)
+      }
+
+      fetch('/api/whiteboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: payload.length < 60000,
+      }).catch(() => {})
+    }
+
+    window.addEventListener('beforeunload', flushPendingSave)
+    return () => {
+      flushPendingSave()
+      window.removeEventListener('beforeunload', flushPendingSave)
+      if (saveTimeRef.current) {
+        clearTimeout(saveTimeRef.current)
+      }
+    }
+  }, [projectid])
+
+  const toggleDockPanel = (panel: 'notes' | 'emoji' | 'ai') => {
+    setActiveDockPanel((prev) => (prev === panel ? 'none' : panel))
+  }
 
 
 
@@ -128,21 +184,85 @@ function Whiteboard() {
       setActiveTool(appState.activeTool.type);
     }
 
+    // Do not autosave until initial saved whiteboard data has finished loading
+    if (!canSaveRef.current) {
+      return;
+    }
+
+    latestSceneRef.current = { elements, appState, files };
+    hasPendingSaveRef.current = true;
+
     if (saveTimeRef.current) {
       clearTimeout(saveTimeRef.current);
     }
     saveTimeRef.current = setTimeout(() => {
       SaveCanvasChanges(elements, appState, files);
-    }, 1500);
+    }, 600);
   };
 
   const SaveCanvasChanges = async (elements: readonly any[], appState: any, files: any) => {
-    return await axios.post('/api/whiteboard', {
-      elements: elements,
-      appState: appState,
-      files: files,
-      projectId: projectid
+    if (!projectid || !canSaveRef.current) return;
+    hasPendingSaveRef.current = false;
+
+    let base64ImagePreview: string | null = null;
+    try {
+      base64ImagePreview = await generatePreviewBase64();
+    } catch (error) {
+      console.error('Failed to generate preview image:', error);
+    }
+
+    try {
+      return await axios.post('/api/whiteboard', {
+        elements: elements,
+        appState: appState ? { ...appState, collaborators: undefined } : null,
+        files: files,
+        projectId: Array.isArray(projectid) ? projectid[0] : projectid,
+        base64ImagePreview
+      });
+    } catch (error) {
+      console.error('Failed to save whiteboard changes:', error);
+    }
+  };
+
+  const blobToBase64 = (blob: Blob): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.onerror = reject;
+
+      reader.readAsDataURL(blob);
     });
+  };
+
+  const generatePreviewBase64 = async () => {
+    if (!excalidrawAPI) return null;
+
+    const elements = excalidrawAPI.getSceneElements();
+    if (!elements.length) return null;
+
+    const appState = excalidrawAPI.getAppState();
+    const files = excalidrawAPI.getFiles();
+
+    const { exportToBlob } = await import('@excalidraw/excalidraw');
+    const blob = await exportToBlob({
+      elements,
+      appState: {
+        ...appState,
+        exportBackground: true,
+        exportWithDarkMode: false,
+      },
+      files,
+      mimeType: "image/webp",
+      quality: 0.5,
+      getDimensions: () => ({
+        width: 400,
+        height: 225,
+        scale: 1,
+      }),
+    });
+
+    return await blobToBase64(blob);
   };
 
   const changeTool = (tool: any) => {
@@ -340,7 +460,10 @@ function Whiteboard() {
       <div style={{ height: "100%", width: "100%" }}>
         <Excalidraw
           //@ts-ignore
-          excalidrawAPI={(api) => setExcalidrawAPI(api)}
+          excalidrawAPI={(api) => {
+            setExcalidrawAPI(api);
+            onApiReady?.(api);
+          }}
           onChange={handleCanvasChange}
         />
       </div>
@@ -358,6 +481,7 @@ function Whiteboard() {
           onWrapInContainer={wrapInContainer}
         />
       )}
+
 
       <div className="absolute left-4 top-1/2 z-50 -translate-y-1/2 flex flex-col items-center gap-1 rounded-2xl bg-white border p-1 shadow-xl max-h-[90vh] overflow-visible mt-7">
         {tools.map((tool) => {
@@ -381,8 +505,8 @@ function Whiteboard() {
             render={
               <button
                 className={`flex h-8 w-8 items-center justify-center rounded-xl transition hover:cursor-pointer ${["frame", "embeddable", "laser"].includes(activeTool)
-                    ? "bg-blue-100 border border-blue-200"
-                    : "hover:bg-gray-100"
+                  ? "bg-blue-100 border border-blue-200"
+                  : "hover:bg-gray-100"
                   }`}
               >
                 <Shapes size={19} className="text-violet-600" />
@@ -461,12 +585,75 @@ function Whiteboard() {
         </Popover>
 
       </div>
-        <div className="absolute right-15 bottom-10 z-50 ">
-          <Button onClick={()=>setShowAISidebar(!showAISidebar)}>
-            <Sparkles /> AI
-            </Button>
+
+      {/* Bottom Floating Dock (Notes, Emoji/Icons, AI Helper) */}
+      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-[60]">
+        <div className="relative">
+          {activeDockPanel === 'notes' && (
+            <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2">
+              <AddNotesPopover
+                excalidrawAPI={excalidrawAPI}
+                onClose={() => setActiveDockPanel('none')}
+              />
+            </div>
+          )}
+
+          {activeDockPanel === 'emoji' && (
+            <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2">
+              <EmojiIconsPicker
+                excalidrawAPI={excalidrawAPI}
+                onClose={() => setActiveDockPanel('none')}
+              />
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-gray-200/90 shadow-xl whitespace-nowrap">
+            <button
+              type="button"
+              onClick={() => toggleDockPanel('notes')}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition cursor-pointer ${
+                activeDockPanel === 'notes'
+                  ? 'bg-gray-100 text-gray-900 border border-gray-200/80'
+                  : 'text-gray-700 hover:bg-gray-100/80'
+              }`}
+            >
+              <MessageSquareText className="w-4 h-4 text-gray-600" />
+              <span>Notes</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => toggleDockPanel('emoji')}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition cursor-pointer ${
+                activeDockPanel === 'emoji'
+                  ? 'bg-gray-100 text-gray-900 border border-gray-200/80'
+                  : 'text-gray-700 hover:bg-gray-100/80'
+              }`}
+            >
+              <Smile className="w-4 h-4 text-gray-600" />
+              <span>Emoji</span>
+            </button>
+
+            <div className="h-5 w-px bg-gray-200 mx-1" />
+
+            <button
+              type="button"
+              onClick={() => toggleDockPanel('ai')}
+              className="flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-sm transition cursor-pointer"
+            >
+              <Bot className="w-4 h-4" />
+              <span>AI Helper</span>
+            </button>
+          </div>
         </div>
-       {showAISidebar && <AiFloatingSidebar onClose={() => setShowAISidebar(false)} />}
+      </div>
+
+      {activeDockPanel === 'ai' && (
+        <AiFloatingSidebar
+          onClose={() => setActiveDockPanel('none')}
+          excalidrawAPI={excalidrawAPI}
+        />
+      )}
     </div>
   );
 }
