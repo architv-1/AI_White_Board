@@ -1,27 +1,58 @@
 import { db, users } from "@/db";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { currentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-export async function POST(req:NextRequest){
-    const user = await currentUser()
-    if(user){
-        const userData = await db.select().from(users)
-        .where(eq(users.email, user.primaryEmailAddress?.emailAddress ?? ''))
-
-        if(userData.length>0){
-            return NextResponse.json(userData[0])
-        }
-        else{
-            const result = await db.insert(users).values({
-                name:user?.fullName,
-                email:user?.primaryEmailAddress?.emailAddress??'',
-
-            }).returning()
-
-            return NextResponse.json(result[0])
-        }
+export async function POST() {
+  try {
+    const user = await currentUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    return NextResponse.json({message:"User not found"}, {status:404})
+    const rate = checkRateLimit(`user:${user.id}`, 30, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many requests" },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+      );
+    }
+
+    const primaryEmail = user.primaryEmailAddress;
+    if (!primaryEmail?.emailAddress) {
+      return NextResponse.json({ error: "User email not found" }, { status: 400 });
+    }
+
+    if (primaryEmail.verification?.status !== "verified") {
+      return NextResponse.json({ error: "Verified email is required" }, { status: 403 });
+    }
+
+    const email = primaryEmail.emailAddress;
+
+    await db
+      .insert(users)
+      .values({
+        name: user.fullName ?? "",
+        email,
+      })
+      .onConflictDoNothing({ target: users.email });
+
+    const userData = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        credits: users.credits,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+
+    return NextResponse.json(userData[0]);
+  } catch (error) {
+    console.error("Error syncing user:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
 }

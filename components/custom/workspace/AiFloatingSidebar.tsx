@@ -719,8 +719,8 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
         try {
             const result = await axios.post('/api/ai', {
                 userInput: prompt,
+                toolId: currentAiTool?.id,
                 type: currentAiTool?.name,
-                systemprompt: currentAiTool?.prompt,
             })
 
             console.log(result.data)

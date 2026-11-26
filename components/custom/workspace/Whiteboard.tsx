@@ -110,6 +110,7 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
   const saveTimeRef = useRef<any>(null)
   const canSaveRef = useRef(canSave)
   const hasPendingSaveRef = useRef(false)
+  const lastSavedSignatureRef = useRef<string | null>(null)
   const latestSceneRef = useRef<{ elements: readonly any[]; appState: any; files: any } | null>(null)
   const { projectid } = useParams()
   const [activeTool, setActiveTool] = useState("selection")
@@ -118,9 +119,27 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
   const [canvasState, setCanvasState] = useState<any>(null)
   const [activeDockPanel, setActiveDockPanel] = useState<'none' | 'notes' | 'emoji' | 'ai'>('none')
 
+  const getSceneSignature = (elements: readonly any[], files: any) => {
+    const activeElements = elements.map((el) => `${el.id}:${el.version}:${el.versionNonce}:${el.isDeleted ? 1 : 0}`).join("|");
+    const fileKeys = files ? Object.keys(files).sort().join(",") : "";
+    return `${activeElements}#${fileKeys}`;
+  };
+
   useEffect(() => {
-    canSaveRef.current = canSave
-  }, [canSave])
+    const wasFalse = !canSaveRef.current;
+    canSaveRef.current = canSave;
+    // Capture loaded scene baseline so initial mount/updateScene does not trigger a redundant save
+    if (wasFalse && canSave && excalidrawAPI) {
+      lastSavedSignatureRef.current = getSceneSignature(
+        excalidrawAPI.getSceneElements(),
+        excalidrawAPI.getFiles()
+      );
+      hasPendingSaveRef.current = false;
+    } else if (!canSave) {
+      lastSavedSignatureRef.current = null;
+      hasPendingSaveRef.current = false;
+    }
+  }, [canSave, excalidrawAPI])
 
   useEffect(() => {
     const flushPendingSave = () => {
@@ -189,6 +208,11 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
       return;
     }
 
+    const currentSignature = getSceneSignature(elements, files);
+    if (lastSavedSignatureRef.current !== null && currentSignature === lastSavedSignatureRef.current) {
+      return;
+    }
+
     latestSceneRef.current = { elements, appState, files };
     hasPendingSaveRef.current = true;
 
@@ -203,6 +227,7 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
   const SaveCanvasChanges = async (elements: readonly any[], appState: any, files: any) => {
     if (!projectid || !canSaveRef.current) return;
     hasPendingSaveRef.current = false;
+    lastSavedSignatureRef.current = getSceneSignature(elements, files);
 
     let base64ImagePreview: string | null = null;
     try {
