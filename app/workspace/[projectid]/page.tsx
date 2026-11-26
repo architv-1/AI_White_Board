@@ -98,7 +98,7 @@ function Workspace() {
           /> :
 
           <div className="h-full overflow-y-auto">
-            <SmartDocx />
+            <SmartDocx projectId={projectId} projectName={projectName} />
           </div>}
       </div>
     </div>

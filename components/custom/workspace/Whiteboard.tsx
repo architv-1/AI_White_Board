@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic'
 import "@excalidraw/excalidraw/index.css"
 import axios from 'axios';
 import { useParams } from 'next/navigation';
-import { toast } from '@/components/ui/toast';
 import './whiteboard.css'
 import {
   ArrowRight,
@@ -26,8 +25,7 @@ import {
   Sparkles,
   Square,
   Type,
-  Wand2,
-  Workflow
+  Wand2
 } from 'lucide-react';
 import { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -599,23 +597,6 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
                   <span>Laser pointer</span>
                 </div>
                 <span className="text-xs text-gray-400">K</span>
-              </button>
-
-              <div className="my-1.5 border-t border-gray-100" />
-              <span className="px-3 py-0.5 text-xs font-semibold text-gray-400">Generate</span>
-
-              <button
-                onClick={() => {
-                  setMoreToolsOpen(false);
-                  toast.add({
-                    title: "Mermaid to Excalidraw",
-                    description: "Select Mermaid tool on Excalidraw canvas to convert diagram",
-                  });
-                }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl transition hover:bg-gray-100 text-left cursor-pointer"
-              >
-                <Workflow size={17} />
-                <span>Mermaid to Excalidraw</span>
               </button>
             </div>
           </PopoverContent>
