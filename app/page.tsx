@@ -86,7 +86,7 @@ export default async function Home() {
   const { userId } = await auth();
 
   return (
-    <div className="min-h-screen bg-[#fbfdfc] text-slate-900 selection:bg-[#00DC33]/20 selection:text-emerald-950">
+    <div className="min-h-screen overflow-x-hidden bg-[#fbfdfc] text-slate-900 selection:bg-[#00DC33]/20 selection:text-emerald-950">
       {/* Subtle whiteboard dot-grid background */}
       <div
         className="pointer-events-none fixed inset-0 -z-10 opacity-70"

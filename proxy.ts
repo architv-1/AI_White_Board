@@ -1,21 +1,22 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-const isClerkConfigured = 
-  !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && 
+const isClerkConfigured =
+  !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
   !!process.env.CLERK_SECRET_KEY;
 
-  const isProtectedRoute = createRouteMatcher([
-    "dashboard/:path*",
-    "/dashboard ",
-  ])
+const isProtectedPath = (pathname: string) =>
+  pathname === "/dashboard" ||
+  pathname.startsWith("/dashboard/") ||
+  pathname === "/workspace" ||
+  pathname.startsWith("/workspace/");
 
-export default isClerkConfigured 
-  ? clerkMiddleware(async(auth,req)=>{
-    if(isProtectedRoute(req)){
-      await auth.protect()
-    }
-  }) 
+export default isClerkConfigured
+  ? clerkMiddleware(async (auth, req) => {
+      if (isProtectedPath(req.nextUrl.pathname)) {
+        await auth.protect();
+      }
+    })
   : () => NextResponse.next();
 
 export const config = {

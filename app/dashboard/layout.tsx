@@ -8,9 +8,9 @@ function DashBoardLayout({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
 
       <AppSidebar />
-      <div className='flex flex-1 flex-col bg-[#f6fbf8] min-h-screen'>
+      <div className='flex flex-1 flex-col bg-[#f6fbf8] min-h-screen min-w-0 overflow-x-hidden'>
         <AppHeader />
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
 
           {children}
         </div>

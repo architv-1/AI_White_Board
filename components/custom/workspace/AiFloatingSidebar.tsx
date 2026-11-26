@@ -3,155 +3,24 @@ import React, { useState } from 'react'
 import {
     ArrowUp,
     Loader2,
-    Monitor,
-    Network,
-    PencilRuler,
-    Smartphone,
     Sparkles,
     Wand2,
-    Workflow,
     X,
 } from 'lucide-react'
 import { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { convertToExcalidrawElements } from '@excalidraw/excalidraw'
 import axios from 'axios'
 import { toast } from '@/components/ui/toast'
+import { AI_TOOLS, AiTools, type AiTool } from './aiTools'
+import { validateAndCorrectDiagram } from './diagramValidation'
+
+export type { AiTool }
+export { AI_TOOLS, AiTools }
 
 interface AiFloatingSidebarProps {
     onClose?: () => void
     onGenerate?: (tool: string, prompt: string, systemPrompt?: string) => void
 }
-
-export interface AiTool {
-    id: string
-    name: string
-    desc: string
-    icon: React.ComponentType<{ className?: string }>
-    color: string
-    bgColor: string
-    prompt: string
-}
-
-export const AI_TOOLS: AiTool[] = [
-    {
-        id: 'diagram',
-        name: 'Generate Diagrams',
-        desc: 'Create visual diagrams',
-        icon: PencilRuler,
-        color: 'text-blue-600',
-        bgColor: 'bg-blue-50',
-        prompt: `You are an expert visual diagram generation agent.
-Your task is to convert the user's idea into a clear, structured, professional diagram.
-Instructions:
-Understand the user's intent before generating.
-Identify the main entities, concepts, steps, and relationships.
-Create a clean visual hierarchy.
-Use rectangles for main concepts or processes.
-Use diamonds only for decisions.
-Use arrows to show relationships or direction.
-Keep labels short and readable.
-Avoid overlapping elements.
-Maintain consistent spacing between elements.
-Organize the diagram from left-to-right or top-to-bottom depending on what is easiest to understand.
-Add groups or sections when the diagram contains multiple categories.
-Prefer simple layouts over overly complex diagrams.
-Output only valid Excalidraw-compatible JSON elements.
-Do not include markdown, explanations, or additional text outside the JSON.`,
-    },
-    {
-        id: 'flowchart',
-        name: 'Flowchart',
-        desc: 'Visualize workflows',
-        icon: Workflow,
-        color: 'text-violet-600',
-        bgColor: 'bg-violet-50',
-        prompt: `You are an expert flowchart generation agent.
-Convert the user's description into a professional flowchart.
-Instructions:
-Identify the starting point, actions, decisions, branches, and ending points.
-Use rounded rectangles for start and end nodes.
-Use rectangles for actions or processes.
-Use diamonds for decisions.
-Use arrows to connect nodes in the correct logical order.
-Label decision arrows clearly, such as "Yes" and "No".
-Keep the primary workflow flowing from top to bottom.
-Branch secondary flows to the left or right.
-Keep node labels concise.
-Avoid crossing arrows whenever possible.
-Maintain consistent node dimensions and spacing.
-Make the flowchart understandable without additional explanation.
-If the user's description is incomplete, infer the most logical workflow.
-Output only valid Excalidraw-compatible JSON elements.
-Do not return markdown or explanatory text.`,
-    },
-    {
-        id: 'architecture',
-        name: 'Architecture',
-        desc: 'Design system architecture',
-        icon: Network,
-        color: 'text-orange-600',
-        bgColor: 'bg-orange-50',
-        prompt: `You are a senior software architect and system design visualization agent.
-Convert the user's application or system description into a clear system architecture diagram.
-Instructions:
-Identify clients, frontend applications, backend services, APIs, databases, queues, storage, and external services.
-Group related components into logical sections.
-Show the direction of data flow using arrows.
-Clearly label important connections when useful.
-Place users or client applications on the left or top and databases or storage on the right or bottom.
-Use containers or boundary rectangles to represent tiers (Frontend, Backend, Database, Cloud Services).
-Keep labels concise and include relevant technology names or protocols where helpful.
-Avoid overlapping lines and maintain clear spacing between components.
-Prefer clean modular layouts that communicate architecture at a glance.
-Output only valid Excalidraw-compatible JSON elements.
-Do not include markdown, explanations, or additional text outside the JSON.`,
-    },
-    {
-        id: 'web',
-        name: 'Web Mockup',
-        desc: 'Generate web wireframes',
-        icon: Monitor,
-        color: 'text-teal-600',
-        bgColor: 'bg-teal-50',
-        prompt: `You are an expert UI/UX designer and web wireframe generation agent.
-Convert the user's website or web application idea into a clean, modern web wireframe mockup.
-Instructions:
-Design a realistic browser window container with a top navigation bar (logo, links, call-to-action button).
-Include a hero section with clear headline, subtext, and primary and secondary buttons.
-Structure key web page sections: features or grid cards, testimonial or social proof, content blocks, and footer.
-Use standard UI components: buttons, input fields, cards, badges, and layout containers.
-Maintain clear visual hierarchy, typographic scale, and consistent grid alignment.
-Ensure generous whitespace and balanced padding across all sections.
-Keep placeholder text realistic and concise.
-Avoid clutter and keep wireframe elements visually distinguishable and intuitive.
-Output only valid Excalidraw-compatible JSON elements.
-Do not include markdown, explanations, or additional text outside the JSON.`,
-    },
-    {
-        id: 'mobile',
-        name: 'Mobile Mockup',
-        desc: 'Generate app wireframes',
-        icon: Smartphone,
-        color: 'text-pink-600',
-        bgColor: 'bg-pink-50',
-        prompt: `You are an expert mobile UI/UX designer and app wireframe generation agent.
-Convert the user's mobile app idea into a high-quality mobile screen wireframe mockup.
-Instructions:
-Create a mobile device container frame with rounded corners and a top status bar (time, battery, signal icons).
-Include an app header with screen title, back or menu navigation, and action icons.
-Design the primary screen content: cards, list items, input fields, tabs, or media blocks based on the user's request.
-Include a bottom navigation bar with 4 to 5 clearly spaced tabs and icons (e.g. Home, Search, Profile).
-Use mobile-optimized touch target sizes, comfortable spacing, and readable font sizes.
-Organize elements cleanly with consistent horizontal and vertical margins.
-Keep labels short, intuitive, and focused on mobile user workflows.
-Avoid clutter and ensure the interface feels native and modern.
-Output only valid Excalidraw-compatible JSON elements.
-Do not include markdown, explanations, or additional text outside the JSON.`,
-    },
-]
-
-export const AiTools = AI_TOOLS
-
 
 type Props = {
     excalidrawAPI: ExcalidrawImperativeAPI | null
@@ -411,7 +280,7 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
         const runId = Date.now().toString(36)
 
         // Pre-normalize nodes so shapes & connection geometry share exact coordinates
-        const sanitizedNodes = aiElements.map((element: any, index: number) => ({
+        const sanitizedNodes: any[] = aiElements.map((element: any, index: number) => ({
             ...element,
             id: String(element?.id || `node_${index}`),
             _shapeType: normalizeShapeType(element?.type),
@@ -420,6 +289,102 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
             width: clampNumber(element?.width, 200, 20, 2000),
             height: clampNumber(element?.height, 80, 20, 2000),
         }))
+
+        const isPointInsideNode = (px: number, py: number, box: any) =>
+            px >= box.x && px <= box.x + box.width && py >= box.y && py <= box.y + box.height
+
+        // Identify container boxes that enclose other non-text shapes
+        const containerIds = new Set<string>()
+        sanitizedNodes.forEach((candidate) => {
+            if (candidate._shapeType !== 'rectangle') return
+            const enclosesChild = sanitizedNodes.some((other) => {
+                if (other.id === candidate.id || other._shapeType === 'text' || other._shapeType === 'line') {
+                    return false
+                }
+                const cx = other.x + other.width / 2
+                const cy = other.y + other.height / 2
+                return isPointInsideNode(cx, cy, candidate) && candidate.width * candidate.height > other.width * other.height * 1.4
+            })
+            if (enclosesChild || (candidate.strokeStyle === 'dashed' && candidate.width >= 240 && candidate.height >= 200)) {
+                containerIds.add(candidate.id)
+            }
+        })
+
+        // Merge orphan standalone text sitting inside a blank non-container shape, and auto-size nodes
+        const consumedTextIds = new Set<string>()
+        sanitizedNodes.forEach((node) => {
+            if (node._shapeType === 'text' || node._shapeType === 'line' || containerIds.has(node.id)) return
+
+            let text = String(node.text ?? node.label ?? '').trim()
+            if (!text) {
+                const insideText = sanitizedNodes.find((t) => {
+                    if (t._shapeType !== 'text' || consumedTextIds.has(t.id)) return false
+                    const tx = t.x + (t.width || 80) / 2
+                    const ty = t.y + Math.min(t.height || 30, 36) / 2
+                    return isPointInsideNode(tx, ty, node)
+                })
+                if (insideText) {
+                    text = String(insideText.text ?? insideText.label ?? '').trim()
+                    consumedTextIds.add(insideText.id)
+                }
+            }
+
+            // Fallback to readable name from id if AI still omitted text on a node
+            if (!text && node.id) {
+                const prettyId = node.id
+                    .replace(/^(node|box|shape|step)_/i, '')
+                    .replace(/[_-]+/g, ' ')
+                    .trim()
+                if (prettyId && !/^\d+$/.test(prettyId)) {
+                    text = prettyId.replace(/\b\w/g, (ch: string) => ch.toUpperCase())
+                }
+            }
+
+            node._resolvedText = text
+            if (text) {
+                const fs = clampNumber(node.fontSize, 16, 10, 64)
+                const longestLine = Math.max(...text.split('\n').map((l: string) => l.length), 1)
+                const minWidthForText = Math.min(340, Math.max(150, Math.round(longestLine * (fs * 0.62) + 40)))
+                node.width = Math.max(node.width, minWidthForText)
+            }
+        })
+
+        // Push apart overlapping non-container nodes so boxes never collide
+        const innerNodes = sanitizedNodes.filter(
+            (n) => n._shapeType !== 'text' && n._shapeType !== 'line' && !containerIds.has(n.id)
+        )
+        const minGap = 32
+        for (let pass = 0; pass < 3; pass++) {
+            for (let i = 0; i < innerNodes.length; i++) {
+                for (let j = i + 1; j < innerNodes.length; j++) {
+                    const a = innerNodes[i]
+                    const b = innerNodes[j]
+                    const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) + minGap
+                    const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) + minGap
+                    if (overlapX > 0 && overlapY > 0) {
+                        if (overlapY <= overlapX) {
+                            const shift = Math.ceil(overlapY / 2)
+                            if (a.y <= b.y) {
+                                a.y -= shift
+                                b.y += shift
+                            } else {
+                                b.y -= shift
+                                a.y += shift
+                            }
+                        } else {
+                            const shift = Math.ceil(overlapX / 2)
+                            if (a.x <= b.x) {
+                                a.x -= shift
+                                b.x += shift
+                            } else {
+                                b.x -= shift
+                                a.x += shift
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         // -----------------------------
         // HELPER - FIND AI NODE
@@ -495,9 +460,23 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
         }
 
         // -----------------------------
-        // CREATE SHAPES
+        // CREATE SHAPES (Z-ORDERED)
         // -----------------------------
-        const shapeElements = sanitizedNodes.flatMap((element: any, index: number) => {
+        const containerElements: any[] = []
+        const innerShapeElements: any[] = []
+        const standaloneTextElements: any[] = []
+
+        const orderedNodes = [...sanitizedNodes].sort((a, b) => {
+            const aCont = containerIds.has(a.id) ? 0 : 1
+            const bCont = containerIds.has(b.id) ? 0 : 1
+            if (aCont !== bCont) return aCont - bCont
+            if (aCont === 0) return b.width * b.height - a.width * a.height
+            return 0
+        })
+
+        orderedNodes.forEach((element: any, index: number) => {
+            if (element._shapeType === 'text' && consumedTextIds.has(element.id)) return
+
             const x = origin.x + element.x
             const y = origin.y + element.y
             const width = element.width
@@ -513,11 +492,13 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
             const fontSize = clampNumber(element.fontSize, 16, 10, 64)
             const fontFamily = normalizeFontFamily(element.fontFamily)
             const textAlign = normalizeTextAlign(element.textAlign)
-            const verticalAlign = normalizeVerticalAlign(element.verticalAlign)
-            const labelText = String(element.text ?? element.label ?? '').trim()
+            const verticalAlign = containerIds.has(element.id)
+                ? 'top'
+                : normalizeVerticalAlign(element.verticalAlign)
+            const labelText = String(element._resolvedText ?? element.text ?? element.label ?? '').trim()
 
             if (element._shapeType === 'text') {
-                if (!labelText) return []
+                if (!labelText) return
                 const explicitWidth = Number(element.width)
                 const hasExplicitWidth = Number.isFinite(explicitWidth) && explicitWidth > 0
 
@@ -525,8 +506,8 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
                 const textCenterY = element.y + Math.min(element.height, 40) / 2
                 const enclosingContainer = sanitizedNodes
                     .filter(
-                        (candidate: any, cIdx: number) =>
-                            cIdx !== index &&
+                        (candidate: any) =>
+                            candidate.id !== element.id &&
                             candidate._shapeType !== 'text' &&
                             candidate._shapeType !== 'line' &&
                             textCenterX >= candidate.x &&
@@ -545,43 +526,41 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
                     element.textColor ?? (strokeColor !== 'transparent' ? strokeColor : undefined)
                 )
 
-                return [
-                    {
-                        id: elementId,
-                        type: 'text' as const,
-                        x,
-                        y,
-                        ...(hasExplicitWidth ? { width, autoResize: false } : {}),
-                        text: labelText,
-                        fontSize,
-                        fontFamily,
-                        textAlign,
-                        strokeColor: standaloneTextColor,
-                        opacity,
-                    },
-                ]
+                standaloneTextElements.push({
+                    id: elementId,
+                    type: 'text' as const,
+                    x,
+                    y,
+                    ...(hasExplicitWidth ? { width, autoResize: false } : {}),
+                    text: labelText,
+                    fontSize,
+                    fontFamily,
+                    textAlign,
+                    strokeColor: standaloneTextColor,
+                    opacity,
+                })
+                return
             }
 
             if (element._shapeType === 'line') {
-                return [
-                    {
-                        id: elementId,
-                        type: 'line' as const,
-                        x,
-                        y,
-                        width,
-                        height: 0,
-                        points: [
-                            [0, 0],
-                            [width, 0],
-                        ] as any,
-                        strokeColor: strokeColor === 'transparent' ? '#64748b' : strokeColor,
-                        strokeWidth,
-                        strokeStyle,
-                        roughness,
-                        opacity,
-                    },
-                ]
+                innerShapeElements.push({
+                    id: elementId,
+                    type: 'line' as const,
+                    x,
+                    y,
+                    width,
+                    height: 0,
+                    points: [
+                        [0, 0],
+                        [width, 0],
+                    ] as any,
+                    strokeColor: strokeColor === 'transparent' ? '#64748b' : strokeColor,
+                    strokeWidth,
+                    strokeStyle,
+                    roughness,
+                    opacity,
+                })
+                return
             }
 
             const roundness =
@@ -593,36 +572,40 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
 
             const labelStrokeColor = getReadableTextColor(backgroundColor, element.textColor)
 
-            return [
-                {
-                    id: elementId,
-                    type: element._shapeType,
-                    x,
-                    y,
-                    width,
-                    height,
-                    strokeColor,
-                    backgroundColor,
-                    fillStyle,
-                    strokeWidth,
-                    strokeStyle,
-                    roughness,
-                    opacity,
-                    roundness,
-                    ...(labelText
-                        ? {
-                              label: {
-                                  text: labelText,
-                                  fontSize,
-                                  fontFamily,
-                                  textAlign,
-                                  verticalAlign,
-                                  strokeColor: labelStrokeColor,
-                              },
-                          }
-                        : {}),
-                },
-            ]
+            const shapeObj = {
+                id: elementId,
+                type: element._shapeType,
+                x,
+                y,
+                width,
+                height,
+                strokeColor,
+                backgroundColor,
+                fillStyle,
+                strokeWidth,
+                strokeStyle,
+                roughness,
+                opacity,
+                roundness,
+                ...(labelText
+                    ? {
+                          label: {
+                              text: labelText,
+                              fontSize,
+                              fontFamily,
+                              textAlign,
+                              verticalAlign,
+                              strokeColor: labelStrokeColor,
+                          },
+                      }
+                    : {}),
+            }
+
+            if (containerIds.has(element.id)) {
+                containerElements.push(shapeObj)
+            } else {
+                innerShapeElements.push(shapeObj)
+            }
         })
 
         // -----------------------------
@@ -643,18 +626,35 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
             const arrowStrokeColor = normalizeColor(conn?.strokeColor, '#475569')
             const arrowLabel = String(conn?.label || '').trim()
 
+            // Use orthogonal elbow routing when connecting across both columns and rows
+            const points: [number, number][] =
+                Math.abs(dx) > 60 && Math.abs(dy) > 36
+                    ? [
+                          [0, 0],
+                          [Math.round(dx / 2), 0],
+                          [Math.round(dx / 2), dy],
+                          [dx, dy],
+                      ]
+                    : [
+                          [0, 0],
+                          [dx, dy],
+                      ]
+
+            // Keep points[0] at [0, 0] and ensure width/height are non-negative for Excalidraw LinearElementEditor
+            const xs = points.map((p) => p[0])
+            const ys = points.map((p) => p[1])
+            const boxWidth = Math.max(1, Math.max(...xs) - Math.min(...xs))
+            const boxHeight = Math.max(0, Math.max(...ys) - Math.min(...ys))
+
             return [
                 {
                     id: `${runId}_conn_${conn?.id || index}`,
                     type: 'arrow' as const,
                     x: startX,
                     y: startY,
-                    width: dx,
-                    height: dy,
-                    points: [
-                        [0, 0],
-                        [dx, dy],
-                    ] as any,
+                    width: boxWidth,
+                    height: boxHeight,
+                    points: points as any,
                     strokeColor: arrowStrokeColor,
                     strokeWidth: clampNumber(conn?.strokeWidth, 2, 1, 8),
                     strokeStyle: normalizeStrokeStyle(conn?.strokeStyle),
@@ -675,7 +675,12 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
         })
 
         const convertedElements = convertToExcalidrawElements(
-            [...shapeElements, ...connectionElements] as any,
+            [
+                ...containerElements,
+                ...innerShapeElements,
+                ...connectionElements,
+                ...standaloneTextElements,
+            ] as any,
             { regenerateIds: false }
         )
 
@@ -722,7 +727,11 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
             removeAiPlaceholder()
 
             if (result.data?.success && result.data?.diagramResult) {
-                renderAIDiagram(result.data.diagramResult)
+                const validated = validateAndCorrectDiagram(result.data.diagramResult)
+                if (validated.issues.length > 0) {
+                    console.debug('[DiagramValidation]', validated.stats, validated.issues)
+                }
+                renderAIDiagram(validated.diagram)
                 if (onGenerate) {
                     onGenerate(currentAiTool.name, prompt, currentAiTool.prompt)
                 }
@@ -745,7 +754,7 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
     }
 
     return (
-        <div className="absolute z-50 right-8 bottom-16 w-[380px] max-h-[calc(100%-80px)] overflow-y-auto bg-white border border-gray-200/90 rounded-2xl shadow-2xl p-3.5 select-none animate-in fade-in-0 zoom-in-95 duration-150">
+        <div className="absolute z-50 right-3 sm:right-6 bottom-16 sm:bottom-20 w-[min(380px,calc(100vw-1.5rem))] max-h-[calc(100%-88px)] overflow-y-auto bg-white border border-gray-200/90 rounded-2xl shadow-2xl p-3.5 select-none animate-in fade-in-0 zoom-in-95 duration-150">
             {/* 1. Header */}
             <div className="flex items-center justify-between pb-2 border-b border-gray-100">
                 <div className="flex items-center gap-2.5">

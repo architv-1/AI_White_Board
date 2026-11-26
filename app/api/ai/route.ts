@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, Type, Schema } from '@google/genai';
+import { auth } from "@clerk/nextjs/server";
 
 export async function POST(req: NextRequest) {
     try {
+        const { userId } = await auth()
+        if (!userId) {
+            return NextResponse.json(
+                { success: false, error: 'Unauthorized' },
+                { status: 401 }
+            )
+        }
+
         const { userInput, type, systemprompt } = await req.json()
         if (!userInput || !String(userInput).trim()) {
             return NextResponse.json(
@@ -11,80 +20,154 @@ export async function POST(req: NextRequest) {
             )
         }
 
-        const apiKey = (process.env.GEMINI_API_KEY || '').trim()
-        if (!apiKey) {
+        const groqKey = (process.env.GROQ_API_KEY || '').trim()
+        const grokOrXaiKey = (process.env.XAI_API_KEY || process.env.GROK_API_KEY || '').trim()
+        const geminiKey = (process.env.GEMINI_API_KEY || '').trim()
+
+        if (!groqKey && !grokOrXaiKey && !geminiKey) {
             return NextResponse.json(
-                { success: false, error: 'GEMINI_API_KEY is not configured' },
+                { success: false, error: 'No AI API key configured (add GROQ_API_KEY, XAI_API_KEY, or GEMINI_API_KEY in .env)' },
                 { status: 500 }
             )
         }
 
-        const ai = new GoogleGenAI({ apiKey })
-
         const finalPrompt = `${systemprompt || ''} User Request : ${userInput}
 CANVAS GENERATION RULES:
 Create a professional ${type || 'diagram'}.
-Every element must contain:
-- unique id
-- type (ONLY one of: "rectangle", "diamond", "ellipse", "text", "line")
-- x (integer coordinate)
-- y (integer coordinate)
-- width (integer, e.g. 160 to 260 for nodes)
-- height (integer, e.g. 60 to 100 for nodes)
-Include concise, readable "text" directly inside each shape/button/input/node (1-6 words max) instead of creating separate overlapping "text" elements on top of shapes.
+Return ONLY a JSON object with this exact shape:
+{
+  "title": "string",
+  "width": 1200,
+  "height": 800,
+  "elements": [
+    {
+      "id": "unique_id",
+      "type": "rectangle" | "diamond" | "ellipse" | "text" | "line",
+      "x": 100,
+      "y": 100,
+      "width": 180,
+      "height": 80,
+      "text": "1-6 word label",
+      "strokeColor": "#2563eb",
+      "backgroundColor": "#dbeafe",
+      "textColor": "#1e293b",
+      "strokeWidth": 2,
+      "strokeStyle": "solid" | "dashed" | "dotted",
+      "fillStyle": "solid" | "hachure" | "cross-hatch",
+      "roughness": 1,
+      "opacity": 100,
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle"
+    }
+  ],
+  "connections": [
+    { "id": "conn_1", "from": "source_id", "to": "target_id", "label": "optional label", "strokeColor": "#475569" }
+  ]
+}
+Include concise, readable "text" directly on EVERY rectangle, diamond, and ellipse (1-6 words max, never leave a node box with empty text) instead of creating separate overlapping "text" elements on top of shapes.
+Only use standalone "text" elements for top-level diagram titles or section headers.
 For standalone "text" elements, "x" must always be the top-left coordinate of the text box with "width" matching its container area (never a center x coordinate).
-Keep all child UI elements inside parent container bounds with at least 16px horizontal padding.
+For outer layer/group container rectangles, place them in the array BEFORE their child nodes, use a light/transparent fill with dashed border and verticalAlign "top", and leave at least 24px padding around child nodes.
 Keep the diagram clean and compact (around 5 to 18 elements).
-Use appropriate:
-- backgroundColor
-- strokeColor
-- textColor (ensure high contrast against backgroundColor, e.g. #ffffff on dark/blue fills, #1e293b on light/white fills)
-- strokeWidth
-- fillStyle
-- roughness
-- opacity
-- font settings (fontSize, fontFamily, textAlign, verticalAlign)
-Use valid hex colors (e.g. #dbeafe, #2563eb, #ffffff, #1e293b).
-Avoid overlapping elements and keep at least 60px spacing between nodes.
+Use high-contrast textColor against backgroundColor (e.g. #ffffff on dark/blue fills, #1e293b on light/white fills).
+Avoid overlapping elements: keep at least 160px horizontal spacing between columns when arrows have labels, and at least 80px vertical spacing between rows.
 Connections must reference valid element IDs in "from" and "to".
 Return compact JSON with integer numbers only. Do not include markdown.`
 
-        const models = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']
+        const parseDiagramJson = (raw: string) => {
+            const cleaned = raw
+                .trim()
+                .replace(/^```json\s*/i, '')
+                .replace(/^```\s*/i, '')
+                .replace(/\s*```$/i, '')
+                .trim()
+            if (!cleaned) throw new Error('Empty response from AI model')
+            const parsed = JSON.parse(cleaned)
+            if (!parsed || !Array.isArray(parsed.elements)) {
+                throw new Error('Invalid diagram structure from AI model')
+            }
+            return parsed
+        }
+
         let diagramResult: any = null
         let lastError: any = null
 
-        for (const model of models) {
-            try {
-                const response = await ai.models.generateContent({
-                    model,
-                    contents: finalPrompt,
-                    config: {
-                        responseMimeType: 'application/json',
-                        responseSchema: responseSchema,
-                    },
-                })
+        // 1. Try Groq / xAI Grok first if configured in .env
+        const openAiCompatibleKey = groqKey || grokOrXaiKey
+        if (openAiCompatibleKey) {
+            const isGroq = Boolean(groqKey) || openAiCompatibleKey.startsWith('gsk_')
+            const endpoint = isGroq
+                ? 'https://api.groq.com/openai/v1/chat/completions'
+                : 'https://api.x.ai/v1/chat/completions'
+            const candidateModels = isGroq
+                ? ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b']
+                : ['grok-3-mini']
 
-                const rawText = (response?.text || '')
-                    .trim()
-                    .replace(/^```json\s*/i, '')
-                    .replace(/^```\s*/i, '')
-                    .replace(/\s*```$/i, '')
-                    .trim()
+            for (const modelName of candidateModels) {
+                try {
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${openAiCompatibleKey}`,
+                        },
+                        body: JSON.stringify({
+                            model: modelName,
+                            messages: [
+                                {
+                                    role: 'system',
+                                    content: 'You are a diagram generator that outputs strictly valid JSON matching the requested schema.',
+                                },
+                                { role: 'user', content: finalPrompt },
+                            ],
+                            response_format: { type: 'json_object' },
+                            temperature: 0.2,
+                        }),
+                    })
 
-                if (!rawText) {
-                    throw new Error(`Empty response from ${model}`)
+                    const data = await res.json()
+                    if (!res.ok) {
+                        throw new Error(data?.error?.message || `${isGroq ? 'Groq' : 'xAI Grok'} HTTP ${res.status}`)
+                    }
+
+                    const content = data?.choices?.[0]?.message?.content || ''
+                    diagramResult = parseDiagramJson(content)
+                    break
+                } catch (err: any) {
+                    lastError = err
+                    console.warn(`${isGroq ? 'Groq' : 'xAI Grok'} (${modelName}) failed (${err?.message}), trying next...`)
                 }
+            }
+        }
 
-                const parsed = JSON.parse(rawText)
-                if (!parsed || !Array.isArray(parsed.elements)) {
-                    throw new Error(`Invalid diagram structure from ${model}`)
+        // 2. Fallback to active Gemini 3.x models if needed
+        if (!diagramResult && geminiKey) {
+            const ai = new GoogleGenAI({ apiKey: geminiKey })
+            const models = [
+                'gemini-3.5-flash',
+                'gemini-3.6-flash',
+                'gemini-3.5-flash-lite',
+            ]
+
+            for (const model of models) {
+                try {
+                    const response = await ai.models.generateContent({
+                        model,
+                        contents: finalPrompt,
+                        config: {
+                            responseMimeType: 'application/json',
+                            responseSchema: responseSchema,
+                        },
+                    })
+
+                    diagramResult = parseDiagramJson(response?.text || '')
+                    break
+                } catch (err: any) {
+                    lastError = err
+                    console.warn(`Model ${model} failed (${err?.status || err?.message}), trying fallback...`)
                 }
-
-                diagramResult = parsed
-                break
-            } catch (err: any) {
-                lastError = err
-                console.warn(`Model ${model} failed (${err?.status || err?.message}), trying fallback...`)
             }
         }
 
@@ -98,9 +181,16 @@ Return compact JSON with integer numbers only. Do not include markdown.`
         })
     } catch (error: any) {
         console.error('Error in /api/ai:', error)
+        const rawMsg = String(error?.message || '')
+        const isUnavailable = error?.status === 503 || rawMsg.includes('503') || rawMsg.includes('UNAVAILABLE')
         return NextResponse.json(
-            { success: false, error: error?.message || 'Failed to generate diagram' },
-            { status: 500 }
+            {
+                success: false,
+                error: isUnavailable
+                    ? 'AI service is temporarily busy due to high demand. Please try again in a moment.'
+                    : error?.message || 'Failed to generate diagram',
+            },
+            { status: isUnavailable ? 503 : 500 }
         )
     }
 }
@@ -195,6 +285,7 @@ const responseSchema: Schema = {
                     "y",
                     "width",
                     "height",
+                    "text",
                 ],
             },
         },

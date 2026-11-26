@@ -288,8 +288,9 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
     const screenX = (centerX + scrollX) * zoom;
     const screenY = (minY + scrollY) * zoom;
 
+    const maxLeft = typeof window !== 'undefined' ? Math.max(160, window.innerWidth - 160) : screenX;
     return {
-      left: Math.max(160, screenX),
+      left: Math.min(Math.max(140, screenX), maxLeft),
       top: Math.max(65, screenY - 14),
     };
   };
@@ -456,8 +457,8 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
   const floatingPosition = getFloatingPosition();
 
   return (
-    <div className="relative w-full overflow-hidden" style={{ height: "89vh" }}>
-      <div style={{ height: "100%", width: "100%" }}>
+    <div className="relative w-full h-full overflow-hidden">
+      <div className="h-full w-full">
         <Excalidraw
           //@ts-ignore
           excalidrawAPI={(api) => {
@@ -483,7 +484,7 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
       )}
 
 
-      <div className="absolute left-4 top-1/2 z-50 -translate-y-1/2 flex flex-col items-center gap-1 rounded-2xl bg-white border p-1 shadow-xl max-h-[90vh] overflow-visible mt-7">
+      <div className="absolute left-2 sm:left-4 top-1/2 z-50 -translate-y-1/2 flex flex-col items-center gap-1 rounded-2xl bg-white border p-1 shadow-xl max-h-[calc(100%-88px)] overflow-y-auto">
         {tools.map((tool) => {
           const Icon = tool.icon;
           const isActive = activeTool === tool.name;
@@ -587,10 +588,10 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
       </div>
 
       {/* Bottom Floating Dock (Notes, Emoji/Icons, AI Helper) */}
-      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-[60]">
+      <div className="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-[60] max-w-[calc(100vw-1rem)]">
         <div className="relative">
           {activeDockPanel === 'notes' && (
-            <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2">
+            <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 max-w-[calc(100vw-1rem)]">
               <AddNotesPopover
                 excalidrawAPI={excalidrawAPI}
                 onClose={() => setActiveDockPanel('none')}
@@ -599,7 +600,7 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
           )}
 
           {activeDockPanel === 'emoji' && (
-            <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2">
+            <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 max-w-[calc(100vw-1rem)]">
               <EmojiIconsPicker
                 excalidrawAPI={excalidrawAPI}
                 onClose={() => setActiveDockPanel('none')}
@@ -607,11 +608,11 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
             </div>
           )}
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-gray-200/90 shadow-xl whitespace-nowrap">
+          <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-gray-200/90 shadow-xl whitespace-nowrap">
             <button
               type="button"
               onClick={() => toggleDockPanel('notes')}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition cursor-pointer ${
+              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer ${
                 activeDockPanel === 'notes'
                   ? 'bg-gray-100 text-gray-900 border border-gray-200/80'
                   : 'text-gray-700 hover:bg-gray-100/80'
@@ -624,7 +625,7 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
             <button
               type="button"
               onClick={() => toggleDockPanel('emoji')}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition cursor-pointer ${
+              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer ${
                 activeDockPanel === 'emoji'
                   ? 'bg-gray-100 text-gray-900 border border-gray-200/80'
                   : 'text-gray-700 hover:bg-gray-100/80'
@@ -634,12 +635,12 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
               <span>Emoji</span>
             </button>
 
-            <div className="h-5 w-px bg-gray-200 mx-1" />
+            <div className="h-5 w-px bg-gray-200 mx-0.5 sm:mx-1" />
 
             <button
               type="button"
               onClick={() => toggleDockPanel('ai')}
-              className="flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-sm transition cursor-pointer"
+              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-sm transition cursor-pointer"
             >
               <Bot className="w-4 h-4" />
               <span>AI Helper</span>

@@ -1,6 +1,6 @@
 import { db, projects, WhiteBoardData } from '@/db';
-import { auth } from '@clerk/nextjs/server';
-import { eq } from 'drizzle-orm';
+import { getAuthenticatedUserEmail } from '@/lib/auth-helper';
+import { and, eq } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(req: NextRequest) {
@@ -10,9 +10,12 @@ export async function POST(req: NextRequest) {
         const projectId = Array.isArray(rawProjectId) ? rawProjectId[0] : rawProjectId;
         const { elements, appState, files, base64ImagePreview } = body;
 
-        const { userId } = await auth();
+        const { userId, email: userEmail } = await getAuthenticatedUserEmail();
         if (!userId) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+        if (!userEmail) {
+            return NextResponse.json({ error: "User email not found" }, { status: 401 });
         }
 
         if (!projectId) {
@@ -22,7 +25,7 @@ export async function POST(req: NextRequest) {
         const existingProject = await db
             .select({ projectId: projects.projectId })
             .from(projects)
-            .where(eq(projects.projectId, projectId))
+            .where(and(eq(projects.projectId, projectId), eq(projects.userEmail, userEmail)))
             .limit(1);
 
         if (existingProject.length === 0) {

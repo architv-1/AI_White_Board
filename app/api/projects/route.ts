@@ -1,5 +1,6 @@
 import { db, projects, users, WhiteBoardData } from "@/db";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { getAuthenticatedUserEmail } from "@/lib/auth-helper";
+import { currentUser } from "@clerk/nextjs/server";
 import { and, desc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -75,19 +76,16 @@ export async function GET(req: NextRequest) {
         const searchParam = req.nextUrl.searchParams;
         const projectId = searchParam.get("projectId");
 
-        const { userId } = await auth();
+        const { userId, email: userEmail } = await getAuthenticatedUserEmail();
         if (!userId) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
+        if (!userEmail) {
+            return NextResponse.json({ error: "User email not found" }, { status: 401 });
+        }
+
         if (!projectId) {
-            const user = await currentUser();
-            const userEmail = user?.primaryEmailAddress?.emailAddress;
-
-            if (!userEmail) {
-                return NextResponse.json({ error: "User email not found" }, { status: 401 });
-            }
-
             const userProjects = await db
                 .select({
                     id: projects.id,
@@ -111,7 +109,7 @@ export async function GET(req: NextRequest) {
                 projectName: projects.projectName,
             })
             .from(projects)
-            .where(eq(projects.projectId, projectId))
+            .where(and(eq(projects.projectId, projectId), eq(projects.userEmail, userEmail)))
             .limit(1);
 
         if (existingProject.length === 0) {
@@ -142,7 +140,7 @@ export async function GET(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
     try {
         const projectId = req.nextUrl.searchParams.get("projectId");
-        const { userId } = await auth();
+        const { userId, email: userEmail } = await getAuthenticatedUserEmail();
 
         if (!userId) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -151,9 +149,6 @@ export async function DELETE(req: NextRequest) {
         if (!projectId) {
             return NextResponse.json({ error: "ProjectId is required" }, { status: 400 });
         }
-
-        const user = await currentUser();
-        const userEmail = user?.primaryEmailAddress?.emailAddress;
 
         if (!userEmail) {
             return NextResponse.json({ error: "User email not found" }, { status: 401 });

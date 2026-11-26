@@ -104,22 +104,26 @@ function Workspace() {
     URL.revokeObjectURL(url)
   }
   return (
-    <div>
+    <div className="flex flex-col h-[100dvh] w-full overflow-hidden">
       <WorkspaceHeader selectedTab={(value: string) => setActiveTab(value)}
         onExport={() => handleExportImage()}
         projectName={projectName}
       />
 
-      {activeTab === "whiteboard" ?
-        <Whiteboard
-          onApiReady={(newApi) => {
-            setIsDataLoaded(false)
-            setApi(newApi)
-          }}
-          canSave={isDataLoaded}
-        /> :
+      <div className="flex-1 min-h-0 overflow-hidden">
+        {activeTab === "whiteboard" ?
+          <Whiteboard
+            onApiReady={(newApi) => {
+              setIsDataLoaded(false)
+              setApi(newApi)
+            }}
+            canSave={isDataLoaded}
+          /> :
 
-        <SmartDocx />}
+          <div className="h-full overflow-y-auto">
+            <SmartDocx />
+          </div>}
+      </div>
     </div>
   )
 }

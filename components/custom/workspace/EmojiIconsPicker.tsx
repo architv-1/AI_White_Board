@@ -159,7 +159,7 @@ export default function EmojiIconsPicker({ excalidrawAPI, onClose }: EmojiIconsP
     }
 
     return (
-        <div className="w-[360px] bg-white border border-gray-200/90 rounded-2xl shadow-2xl p-4 select-none">
+        <div className="w-[min(360px,calc(100vw-1.5rem))] max-h-[65dvh] overflow-y-auto bg-white border border-gray-200/90 rounded-2xl shadow-2xl p-4 select-none">
             {/* Header */}
             <div className="mb-3">
                 <h3 className="text-sm font-bold text-gray-900">Emoji and icons</h3>

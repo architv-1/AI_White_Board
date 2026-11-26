@@ -223,7 +223,7 @@ export default function AddNotesPopover({ excalidrawAPI, onClose }: AddNotesPopo
     }
 
     return (
-        <div className="w-[340px] bg-white border border-gray-200/90 rounded-2xl shadow-2xl p-4 select-none">
+        <div className="w-[min(340px,calc(100vw-1.5rem))] max-h-[65dvh] overflow-y-auto bg-white border border-gray-200/90 rounded-2xl shadow-2xl p-4 select-none">
             <div className="mb-3">
                 <h3 className="text-sm font-bold text-gray-900">Add notes</h3>
                 <p className="text-xs text-gray-500 mt-0.5">
