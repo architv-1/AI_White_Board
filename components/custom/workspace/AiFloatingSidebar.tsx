@@ -754,22 +754,22 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
     }
 
     return (
-        <div className="absolute z-50 right-3 sm:right-6 bottom-16 sm:bottom-20 w-[min(380px,calc(100vw-1.5rem))] max-h-[calc(100%-88px)] overflow-y-auto bg-white border border-gray-200/90 rounded-2xl shadow-2xl p-3.5 select-none animate-in fade-in-0 zoom-in-95 duration-150">
+        <div className="absolute z-[999] mt-10 right-3 sm:right-6 bottom-16 sm:bottom-20 w-[min(410px,calc(100vw-1.5rem))] max-h-[calc(100%-84px)] sm:max-h-[calc(100%-85px)] overflow-y-auto bg-white border border-gray-200/90 rounded-2xl shadow-2xl p-4 select-none animate-in fade-in-0 zoom-in-95 duration-150">
             {/* 1. Header */}
-            <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2.5">
-                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-500 shadow-sm shrink-0">
-                        <Sparkles className="w-4 h-4 text-white" />
+                    <div className="flex items-center justify-center w-9 h-9 rounded-full bg-[#7ee0b3] border border-[#5fc797] shadow-xs shrink-0">
+                        <Sparkles className="w-4 h-4 text-[#0d2e22]" />
                     </div>
                     <div>
                         <h3 className="text-sm font-bold text-gray-900 leading-none">AI Helper</h3>
-                        <p className="text-[11px] text-gray-500 mt-0.5">Turn your ideas into visual content</p>
+                        <p className="text-[11px] text-gray-500 mt-1">Turn your ideas into visual content</p>
                     </div>
                 </div>
                 {onClose && (
                     <button
                         onClick={onClose}
-                        className="p-1 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition cursor-pointer"
+                        className="p-1.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition cursor-pointer"
                     >
                         <X size={16} />
                     </button>
@@ -777,14 +777,14 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
             </div>
 
             {/* 2. Tool Section Header */}
-            <div className="mt-2 mb-1.5">
+            <div className="mt-3.5 mb-2 ">
                 <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                     What do you want to create?
                 </span>
             </div>
 
             {/* 3. 2-Column Tools Grid */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
                 {AI_TOOLS.map((tool) => {
                     const Icon = tool.icon
                     const isSelected = selectedTool === tool.id
@@ -793,16 +793,16 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
                             key={tool.id}
                             type="button"
                             onClick={() => setSelectedTool(tool.id)}
-                            className={`relative flex items-center gap-2 p-2 rounded-xl border text-left transition cursor-pointer ${isSelected
-                                    ? 'border-purple-400 bg-purple-50/40 shadow-xs ring-1 ring-purple-300'
+                            className={`relative flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition cursor-pointer ${isSelected
+                                    ? 'border-[#5fc797] bg-[#eef9f3]/70 shadow-xs ring-1 ring-[#7ee0b3]'
                                     : 'border-gray-200/80 bg-white hover:bg-gray-50 hover:border-gray-300'
                                 }`}
                         >
                             {isSelected && (
-                                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-purple-600" />
+                                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#1f7a58]" />
                             )}
-                            <div className={`p-1.5 rounded-lg flex items-center justify-center shrink-0 ${tool.bgColor}`}>
-                                <Icon className={`w-3.5 h-3.5 ${tool.color}`} />
+                            <div className={`p-2 rounded-lg flex items-center justify-center shrink-0 ${tool.bgColor}`}>
+                                <Icon className={`w-4 h-4 ${tool.color}`} />
                             </div>
                             <div className="min-w-0 flex-1">
                                 <div className="text-[11px] font-bold text-gray-800 truncate leading-tight">
@@ -818,33 +818,33 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
             </div>
 
             {/* 4. Prompt Section */}
-            <div className="mt-2.5">
-                <div className="flex items-center justify-between mb-1.5">
+            <div className="mt-4">
+                <div className="flex items-center justify-between mb-2">
                     <div>
                         <h4 className="text-xs font-bold text-gray-800">Describe your idea</h4>
-                        <p className="text-[10px] text-gray-500">AI will generate it directly on your canvas</p>
+                        <p className="text-[11px] text-gray-500">AI will generate it directly on your canvas</p>
                     </div>
-                    <Wand2 className="w-3.5 h-3.5 text-purple-600" />
+                    <Wand2 className="w-3.5 h-3.5 text-[#1f7a58]" />
                 </div>
 
-                <div className="rounded-xl border border-gray-200 p-2.5 bg-white focus-within:border-purple-400 focus-within:ring-1 focus-within:ring-purple-200 transition shadow-xs">
+                <div className="rounded-xl border border-gray-200 p-3 bg-white focus-within:border-[#5fc797] focus-within:ring-1 focus-within:ring-[#7ee0b3] transition shadow-xs">
                     <textarea
                         value={prompt}
                         onChange={(e) => setPrompt(e.target.value)}
                         placeholder="E.g. Create a customer onboarding flow with signup, email verification and subscription decision..."
-                        className="w-full text-xs text-gray-800 placeholder-gray-400 bg-transparent resize-none outline-none leading-relaxed min-h-[48px]"
-                        rows={2}
+                        className="w-full text-xs text-gray-800 placeholder-gray-400 bg-transparent resize-none outline-none leading-relaxed min-h-[92px]"
+                        rows={4}
                     />
-                    <div className="flex items-center justify-between pt-1.5 mt-1 border-t border-gray-100">
-                        <span className="px-2 py-0.5 rounded-full border border-gray-200 text-[10px] font-medium text-gray-600 bg-gray-50">
+                    <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-gray-100">
+                        <span className="px-2.5 py-0.5 rounded-full border border-[#c3e6d4] text-[10px] font-medium text-[#17523c] bg-[#eef9f3]">
                             {activeTool.name}
                         </span>
                         <button
                             onClick={onClickGenerate}
                             disabled={!prompt.trim() || loading}
-                            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-900 text-white text-xs font-medium hover:bg-black transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
+                            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#7ee0b3] hover:bg-[#69d4a3] border border-[#5fc797] text-[#0d2e22] text-xs font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
                         >
-                            <span>{loading ? <Loader2 className='animate-spin'/> : 'Generate'}</span>
+                            <span>{loading ? <Loader2 className='w-3.5 h-3.5 animate-spin'/> : 'Generate'}</span>
                             <ArrowUp size={12} />
                         </button>
                     </div>
@@ -852,7 +852,7 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
             </div>
 
             {/* 5. Footer */}
-            <div className="flex items-center justify-between mt-2 text-[10px] text-gray-400">
+            <div className="flex items-center justify-between mt-3 text-[10px] text-gray-400">
                 <span>AI generated content can be edited afterwards</span>
                 <div className="flex items-center gap-1 font-medium">
                     <Sparkles size={10} />

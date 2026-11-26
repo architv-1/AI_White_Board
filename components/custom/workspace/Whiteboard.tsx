@@ -145,7 +145,7 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: payload,
         keepalive: payload.length < 60000,
-      }).catch(() => {})
+      }).catch(() => { })
     }
 
     window.addEventListener('beforeunload', flushPendingSave)
@@ -612,11 +612,10 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
             <button
               type="button"
               onClick={() => toggleDockPanel('notes')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer ${
-                activeDockPanel === 'notes'
-                  ? 'bg-gray-100 text-gray-900 border border-gray-200/80'
-                  : 'text-gray-700 hover:bg-gray-100/80'
-              }`}
+              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer ${activeDockPanel === 'notes'
+                ? 'bg-gray-100 text-gray-900 border border-gray-200/80'
+                : 'text-gray-700 hover:bg-gray-100/80'
+                }`}
             >
               <MessageSquareText className="w-4 h-4 text-gray-600" />
               <span>Notes</span>
@@ -625,11 +624,10 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
             <button
               type="button"
               onClick={() => toggleDockPanel('emoji')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer ${
-                activeDockPanel === 'emoji'
-                  ? 'bg-gray-100 text-gray-900 border border-gray-200/80'
-                  : 'text-gray-700 hover:bg-gray-100/80'
-              }`}
+              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer ${activeDockPanel === 'emoji'
+                ? 'bg-gray-100 text-gray-900 border border-gray-200/80'
+                : 'text-gray-700 hover:bg-gray-100/80'
+                }`}
             >
               <Smile className="w-4 h-4 text-gray-600" />
               <span>Emoji</span>
@@ -640,7 +638,7 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
             <button
               type="button"
               onClick={() => toggleDockPanel('ai')}
-              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-sm transition cursor-pointer"
+              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold text-[#0d2e22] bg-[#7ee0b3] hover:bg-[#69d4a3] border border-[#5fc797] shadow-xs transition cursor-pointer"
             >
               <Bot className="w-4 h-4" />
               <span>AI Helper</span>

@@ -1,12 +1,15 @@
-.excalidraw .App-menu__left{
+.excalidraw .App-menu__left {
     display: none !important;
 }
-.excalidraw .App-toolbar{
+.excalidraw .App-toolbar {
     display: none !important;
 }
-.excalidraw .App-menu_top{
+.excalidraw .App-menu_top {
     display: none !important;
 }
-.excalidraw .App-toolbar{
+.excalidraw .default-sidebar-trigger {
+    display: none !important;
+}
+.excalidraw .mobile-misc-tools-container > *:not(.ToolIcon__lock) {
     display: none !important;
 }

@@ -11,8 +11,9 @@ import {
     SidebarMenuButton,
 } from "@/components/ui/sidebar"
 import { Progress } from "@/components/ui/progress"
-import { Archive, Layout, LayoutGrid, Settings, Sparkle, User } from "lucide-react"
+import { Compass, Home, LayoutGrid, Sparkles } from "lucide-react"
 import Image from "next/image"
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useUser } from "@clerk/nextjs"
 import CreateNewBoardDialog from "./CreateNewBoardDialog"
@@ -62,40 +63,48 @@ export function AppSidebar() {
                     <CreateNewBoardDialog/>
                 </SidebarGroup>
                 <SidebarGroup>
-                    <SidebarGroupLabel>My label</SidebarGroupLabel>
-                    <SidebarMenuButton className="p-5 data-[active=true]:bg-[#e4f5ec] data-[active=true]:text-[#114a35] data-[active=true]:border data-[active=true]:border-[#c3e6d4] hover:bg-[#eef9f3]" isActive={path === '/dashboard'}>
+                    <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+                    <SidebarMenuButton
+                        render={<Link href="/" />}
+                        className="p-5 hover:bg-[#eef9f3] data-[active=true]:bg-[#e4f5ec] data-[active=true]:text-[#114a35]"
+                        isActive={path === '/'}
+                    >
+                        <div className="flex items-center gap-2">
+                            <Home className="text-[#2c8a66]" />
+                            <span>Home</span>
+                        </div>
+                    </SidebarMenuButton>
+                    <SidebarMenuButton
+                        render={<Link href="/dashboard" />}
+                        className="mt-2 p-5 data-[active=true]:bg-[#e4f5ec] data-[active=true]:text-[#114a35] data-[active=true]:border data-[active=true]:border-[#c3e6d4] hover:bg-[#eef9f3]"
+                        isActive={path === '/dashboard'}
+                    >
                         <div className="flex items-center gap-2">
                             <LayoutGrid className="text-[#2c8a66]" />
-                            <span>All Files</span>
-                        </div>
-                    </SidebarMenuButton>
-                    <SidebarMenuButton className="mt-2 p-5 data-[active=true]:bg-[#e4f5ec] data-[active=true]:text-[#114a35] hover:bg-[#eef9f3]" isActive={path === '/shared-files'}>
-                        <div className="flex items-center gap-2">
-                            <User className="text-[#4a6b5d]" />
-                            <span>Shared</span>
-                        </div>
-                    </SidebarMenuButton>
-                    <SidebarMenuButton className="mt-2 p-5 data-[active=true]:bg-[#e4f5ec] data-[active=true]:text-[#114a35] hover:bg-[#eef9f3]" isActive={path === '/archived'}>
-                        <div className="flex items-center gap-2">
-                            <Archive className="text-[#4a6b5d]" />
-                            <span>Archived</span>
+                            <span>All Boards</span>
                         </div>
                     </SidebarMenuButton>
                 </SidebarGroup>
                 <SidebarGroup>
                     <SidebarGroupLabel>
-                        Others
+                        Explore
                     </SidebarGroupLabel>
-                    <SidebarMenuButton className="mt-2 p-5 data-[active=true]:bg-[#e4f5ec] data-[active=true]:text-[#114a35] hover:bg-[#eef9f3]" isActive={path === '/ai'}>
+                    <SidebarMenuButton
+                        render={<Link href="/#features" />}
+                        className="mt-1 p-5 hover:bg-[#eef9f3]"
+                    >
                         <div className="flex items-center gap-2">
-                            <Sparkle className="text-[#2c8a66]" />
-                            <span>AI Helper</span>
+                            <Sparkles className="text-[#2c8a66]" />
+                            <span>Features</span>
                         </div>
                     </SidebarMenuButton>
-                    <SidebarMenuButton className="mt-2 p-5 data-[active=true]:bg-[#e4f5ec] data-[active=true]:text-[#114a35] hover:bg-[#eef9f3]" isActive={path === '/setting'}>
+                    <SidebarMenuButton
+                        render={<Link href="/#workflow" />}
+                        className="mt-2 p-5 hover:bg-[#eef9f3]"
+                    >
                         <div className="flex items-center gap-2">
-                            <Settings className="text-[#4a6b5d]" />
-                            <span>Setting</span>
+                            <Compass className="text-[#4a6b5d]" />
+                            <span>How it Works</span>
                         </div>
                     </SidebarMenuButton>
                 </SidebarGroup>

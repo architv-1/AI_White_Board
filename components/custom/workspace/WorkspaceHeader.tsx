@@ -1,10 +1,11 @@
 "use client"
 import Image from 'next/image'
+import Link from 'next/link'
 import React from 'react'
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from '@/components/ui/button'
-import { Download, Save, Share2 } from 'lucide-react'
+import { Download, Home, Save} from 'lucide-react'
 
 
 type Props = {
@@ -36,14 +37,18 @@ function WorkspaceHeader({ selectedTab, onExport, projectName }: Props) {
 
             {/* Extra button */}
             <div className="order-2 sm:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <Link
+                    href="/"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#cbe4d7] bg-[#f4faf7] px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-[#17523c] transition hover:bg-[#e4f5ec]"
+                >
+                    <Home className="h-4 w-4 text-[#2c8a66]" />
+                    <span className="hidden sm:inline">Home</span>
+                </Link>
                 <Button size="sm" className="bg-[#7ee0b3] hover:bg-[#69d4a3] text-[#0d2e22] border border-[#5fc797] font-semibold cursor-pointer">
                     <Save className="h-4 w-4" />
                     <span className="hidden sm:inline">Save</span>
                 </Button>
-                <Button size="sm" variant="outline" className="border-[#cbe4d7] cursor-pointer">
-                    <Share2 className="h-4 w-4" />
-                    <span className="hidden sm:inline">Share</span>
-                </Button>
+               
                 <Button size="sm" onClick={onExport} className="cursor-pointer">
                     <Download className="h-4 w-4" />
                     <span className="hidden sm:inline">Export</span>

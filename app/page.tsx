@@ -87,179 +87,151 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#fbfdfc] text-slate-900 selection:bg-[#00DC33]/20 selection:text-emerald-950">
-      {/* Subtle whiteboard dot-grid background */}
-      <div
-        className="pointer-events-none fixed inset-0 -z-10 opacity-70"
-        style={{
-          backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
-          backgroundSize: '24px 24px',
-        }}
-      />
-
-      {/* Navigation */}
-      <header className="sticky top-0 z-50 border-b border-emerald-950/10 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
-          <Link href="/" className="flex items-center gap-2.5">
-            <Image src="/logo.svg" alt="Kavro Logo" width={36} height={36} />
-            <span className="text-xl font-bold tracking-tight text-slate-900">Kavro</span>
+      {/* Modern Floating Glass Navigation */}
+      <header className="sticky top-3 z-50 mx-auto max-w-5xl px-4 sm:px-6 pt-3">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#cde5d8] bg-white/85 px-4 sm:px-5 py-2 sm:py-2.5 backdrop-blur-xl shadow-md shadow-emerald-950/5">
+          <Link href="/" className="group flex items-center gap-2.5 shrink-0">
+            <Image
+              src="/logo.svg"
+              alt="Kavro Logo"
+              width={36}
+              height={36}
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl shadow-xs transition-transform duration-200 group-hover:scale-105"
+            />
+            <span className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-950">
+              Kavro
+            </span>
           </Link>
 
-          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
-            <a href="#features" className="transition hover:text-emerald-700">
+          <nav className="hidden md:flex items-center gap-1 rounded-full border border-[#d6ebe0] bg-[#f4faf7] p-1 text-sm font-medium text-slate-600">
+            <a
+              href="#features"
+              className="rounded-full px-3.5 py-1 transition hover:bg-white hover:text-[#14583d] hover:shadow-xs"
+            >
               Features
             </a>
-            <a href="#workflow" className="transition hover:text-emerald-700">
+            <a
+              href="#workflow"
+              className="rounded-full px-3.5 py-1 transition hover:bg-white hover:text-[#14583d] hover:shadow-xs"
+            >
               How it Works
-            </a>
-            <a href="#preview" className="transition hover:text-emerald-700">
-              Workspace
             </a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             {!userId ? (
               <>
                 <Link
                   href="/sign-in"
-                  className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-900"
+                  className="rounded-xl px-3 sm:px-3.5 py-1.5 sm:py-2 text-sm font-semibold text-slate-700 transition hover:bg-[#eef9f3] hover:text-[#14583d]"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/sign-up"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#5fc797] bg-[#7ee0b3] px-3.5 sm:px-4 py-1.5 sm:py-2 text-sm font-bold text-[#0d2e22] shadow-xs transition hover:bg-[#69d4a3] hover:-translate-y-0.5"
                 >
-                  Get Started
-                  <ArrowRight className="h-4 w-4" />
+                  <span>Get Started</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </>
             ) : (
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#5fc797] bg-[#7ee0b3] px-3.5 sm:px-4 py-1.5 sm:py-2 text-sm font-bold text-[#0d2e22] shadow-xs transition hover:bg-[#69d4a3] hover:-translate-y-0.5"
               >
-                Go to Dashboard
-                <ArrowRight className="h-4 w-4" />
+                <span>Go to Dashboard</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
           </div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="mx-auto max-w-6xl px-6 pt-16 pb-14 text-center md:pt-24">
-        <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-[#c3e6d4] bg-[#eef9f3] px-3.5 py-1.5 text-xs font-semibold text-[#17523c]">
-          <span className="h-2 w-2 rounded-full bg-[#57cf9c]" />
-          <span>Visual Whiteboard &amp; Diagramming Workspace</span>
-        </div>
-
-        <h1 className="mx-auto max-w-3xl text-4xl font-extrabold tracking-tight text-slate-950 sm:text-6xl">
-          Think Visually.{' '}
-          <span className="text-[#1f7a58] underline decoration-[#7ee0b3] decoration-4 underline-offset-8">
-            Map Ideas Faster.
-          </span>
-        </h1>
-
-        <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-          Sketch system architectures, drop sticky notes and icons, and build clean diagrams on an
-          infinite canvas that auto-saves every stroke.
-        </p>
-
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-          {!userId ? (
-            <Link
-              href="/sign-up"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#5fc797] bg-[#7ee0b3] px-6 py-3 text-sm font-bold text-[#0d2e22] shadow-xs transition hover:bg-[#69d4a3]"
-            >
-              Start Creating Free
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          ) : (
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#5fc797] bg-[#7ee0b3] px-6 py-3 text-sm font-bold text-[#0d2e22] shadow-xs transition hover:bg-[#69d4a3]"
-            >
-              <Layers className="h-4 w-4" />
-              Open Your Boards
-            </Link>
-          )}
-
-          <a
-            href="#features"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50/50"
-          >
-            Explore Features
-          </a>
-        </div>
-
-        {/* Whiteboard Workspace Mockup */}
-        <div
-          id="preview"
-          className="relative mx-auto mt-14 max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-emerald-950/5"
-        >
-          {/* Mockup Top Bar */}
-          <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/90 px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#00DC33]" />
-              <span className="ml-2 text-xs font-medium text-slate-500">
-                System Architecture — Kavro Workspace
-              </span>
-            </div>
-            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-              Auto-saved
-            </span>
+      {/* Hero Section with Whiteboard Dot-Grid Background */}
+      <section
+        className="-mt-20 w-full border-b border-emerald-950/5 px-6 pt-32 pb-20 text-center md:pt-36 md:pb-24"
+        style={{
+          backgroundImage: 'radial-gradient(#cbd5e1 1.15px, transparent 1.15px)',
+          backgroundSize: '20px 20px',
+        }}
+      >
+        <div className="mx-auto max-w-6xl">
+          <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-[#c3e6d4] bg-[#eef9f3] px-3.5 py-1.5 text-xs font-semibold text-[#17523c]">
+            <span className="h-2 w-2 rounded-full bg-[#57cf9c]" />
+            <span>Visual Whiteboard &amp; Diagramming Workspace</span>
           </div>
 
-          {/* Mockup Canvas Area */}
-          <div
-            className="relative flex min-h-[290px] flex-col items-center justify-center gap-6 px-6 py-10"
-            style={{
-              backgroundImage: 'radial-gradient(#e2e8f0 1px, transparent 1px)',
-              backgroundSize: '18px 18px',
-            }}
-          >
-            {/* Diagram Nodes Preview */}
-            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-              <div className="rounded-xl border-2 border-emerald-400 bg-emerald-50 px-5 py-3 text-sm font-semibold text-emerald-950 shadow-sm">
-                Client App
-              </div>
-              <ArrowRight className="h-5 w-5 text-slate-400" />
-              <div className="rounded-xl border-2 border-teal-400 bg-teal-50 px-5 py-3 text-sm font-semibold text-teal-950 shadow-sm">
-                API Gateway
-              </div>
-              <ArrowRight className="h-5 w-5 text-slate-400" />
-              <div className="rounded-xl border-2 border-slate-300 bg-slate-50 px-5 py-3 text-sm font-semibold text-slate-900 shadow-sm">
-                Neon Postgres
-              </div>
-            </div>
+          <h1 className="mx-auto max-w-3xl text-4xl font-extrabold tracking-tight text-slate-950 sm:text-6xl">
+            Think Visually.{' '}
+            <span className="text-[#1f7a58] underline decoration-[#7ee0b3] decoration-4 underline-offset-8">
+              Map Ideas Faster.
+            </span>
+          </h1>
 
-            {/* Sticky Note Preview */}
-            <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-left shadow-sm">
-              <span className="inline-block rounded bg-amber-200/70 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-900">
-                Sticky Note
-              </span>
-              <p className="mt-1 text-xs font-medium text-amber-950">
-                Sketch flows, drop icons, or generate diagrams right on the board.
-              </p>
-            </div>
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+            Sketch system architectures, drop sticky notes and icons, and build clean diagrams on an
+            infinite canvas that auto-saves every stroke.
+          </p>
 
-            {/* Bottom Floating Dock Mockup */}
-            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3 py-1.5 shadow-lg">
-              <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-slate-700">
-                <MessageSquareText className="h-3.5 w-3.5 text-slate-500" />
-                Notes
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-slate-700">
-                <Smile className="h-3.5 w-3.5 text-slate-500" />
-                Emoji
-              </span>
-              <span className="mx-0.5 h-4 w-px bg-slate-200" />
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1 text-xs font-semibold text-white">
-                <Bot className="h-3.5 w-3.5" />
-                AI Helper
-              </span>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+            {!userId ? (
+              <Link
+                href="/sign-up"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#5fc797] bg-[#7ee0b3] px-6 py-3 text-sm font-bold text-[#0d2e22] shadow-xs transition hover:bg-[#69d4a3]"
+              >
+                Start Creating Free
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : (
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#5fc797] bg-[#7ee0b3] px-6 py-3 text-sm font-bold text-[#0d2e22] shadow-xs transition hover:bg-[#69d4a3]"
+              >
+                <Layers className="h-4 w-4" />
+                Open Your Boards
+              </Link>
+            )}
+
+            <a
+              href="#features"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50/50"
+            >
+              Explore Features
+            </a>
+          </div>
+
+          {/* Frameless Creative Canvas Elements on the Dot-Grid */}
+          <div className="mt-16 flex flex-col items-center gap-8">
+            {/* Diagram Nodes Flow */}
+            
+
+            {/* Sticky Note + Floating Dock directly on canvas */}
+            <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:justify-center sm:gap-10">
+              <div className="max-w-sm -rotate-1 rounded-2xl border border-amber-300 bg-amber-50/95 px-5 py-4 text-left shadow-sm transition hover:rotate-0">
+                <span className="inline-block rounded bg-amber-200/80 px-2 py-0.5 text-[11px] font-bold uppercase text-amber-900">
+                  Sticky Note
+                </span>
+                <p className="mt-1.5 text-sm font-medium leading-relaxed text-amber-950">
+                  Sketch flows, drop icons, or generate diagrams right on the board.
+                </p>
+              </div>
+
+              <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 py-2 shadow-xl">
+                <span className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-700">
+                  <MessageSquareText className="h-4 w-4 text-slate-500" />
+                  Notes
+                </span>
+                <span className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-700">
+                  <Smile className="h-4 w-4 text-slate-500" />
+                  Emoji
+                </span>
+                <span className="mx-1 h-5 w-px bg-slate-200" />
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#5fc797] bg-[#7ee0b3] px-4 py-1.5 text-sm font-bold text-[#0d2e22]">
+                  <Bot className="h-4 w-4" />
+                  AI Helper
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -325,43 +297,19 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Bottom CTA */}
-      <section className="mx-auto max-w-6xl px-6 py-14">
-        <div className="rounded-3xl border border-emerald-200 bg-slate-900 px-8 py-12 text-center text-white shadow-xl">
-          <h2 className="text-2xl font-bold sm:text-3xl">Ready to map out your next big idea?</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
-            Start with 3 free whiteboard workspaces and bring your diagrams to life on Kavro.
-          </p>
-          <div className="mt-7 flex justify-center">
-            {!userId ? (
-              <Link
-                href="/sign-up"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#5fc797] bg-[#7ee0b3] px-6 py-3 text-sm font-bold text-[#0d2e22] shadow-xs transition hover:bg-[#69d4a3]"
-              >
-                Create Free Account
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            ) : (
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#5fc797] bg-[#7ee0b3] px-6 py-3 text-sm font-bold text-[#0d2e22] shadow-xs transition hover:bg-[#69d4a3]"
-              >
-                Open Dashboard
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            )}
-          </div>
-        </div>
-      </section>
+      
 
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-6 sm:flex-row">
-          <div className="flex items-center gap-2">
-            <Image src="/logo.svg" alt="Kavro Logo" width={28} height={28} />
-            <span className="text-sm font-bold text-slate-900">Kavro</span>
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-4 px-6 py-6 text-center sm:grid-cols-3">
+          <div className="flex items-center justify-center gap-2 sm:justify-self-start">
+            <Image src="/logo.svg" alt="Kavro Logo" width={38} height={38} />
+            <span className="text-lg font-bold text-slate-900">Kavro</span>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-lg font-medium text-slate-600 sm:justify-self-center">
+            Built by <span className="font-semibold text-[#1f7a58]">Archit Verma</span>
+          </p>
+          <p className="text-sm text-slate-500 sm:justify-self-end">
             © {new Date().getFullYear()} Kavro Whiteboard. All rights reserved.
           </p>
         </div>
