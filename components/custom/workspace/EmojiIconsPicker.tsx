@@ -76,6 +76,21 @@ export default function EmojiIconsPicker({ excalidrawAPI, onClose }: EmojiIconsP
         return iconNames.filter((name) => name.toLowerCase().includes(query))
     }, [iconNames, search])
 
+    const insertElementAndSelect = (element: any) => {
+        if (!excalidrawAPI) return
+
+        const currentElements = excalidrawAPI.getSceneElements()
+        excalidrawAPI.updateScene({
+            elements: [...currentElements, element],
+            appState: {
+                selectedElementIds: { [element.id]: true },
+            },
+        })
+        excalidrawAPI.setActiveTool({ type: 'selection' })
+
+        onClose()
+    }
+
     const handleInsertEmoji = (emoji: string) => {
         if (!excalidrawAPI) return
 
@@ -92,15 +107,7 @@ export default function EmojiIconsPicker({ excalidrawAPI, onClose }: EmojiIconsP
             },
         ])
 
-        const currentElements = excalidrawAPI.getSceneElements()
-        excalidrawAPI.updateScene({
-            elements: [...currentElements, emojiElement],
-            appState: {
-                selectedElementIds: { [emojiElement.id]: true },
-            },
-        })
-
-        onClose()
+        insertElementAndSelect(emojiElement)
     }
 
     const handleInsertIcon = (iconName: string, svgElement: SVGSVGElement | null) => {
@@ -140,15 +147,7 @@ export default function EmojiIconsPicker({ excalidrawAPI, onClose }: EmojiIconsP
             },
         ])
 
-        const currentElements = excalidrawAPI.getSceneElements()
-        excalidrawAPI.updateScene({
-            elements: [...currentElements, imageElement],
-            appState: {
-                selectedElementIds: { [imageElement.id]: true },
-            },
-        })
-
-        onClose()
+        insertElementAndSelect(imageElement)
     }
 
     const handleIconsScroll = (e: React.UIEvent<HTMLDivElement>) => {

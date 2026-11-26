@@ -1,6 +1,7 @@
 "use client"
 import SmartDocx from '@/components/custom/workspace/SmartDocx'
 import WorkspaceHeader from '@/components/custom/workspace/WorkspaceHeader'
+import { normalizeLoadedAppState } from '@/components/custom/workspace/canvasHelpers'
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import axios from 'axios'
 import dynamic from 'next/dynamic'
@@ -12,30 +13,6 @@ const Whiteboard = dynamic(
   () => import('@/components/custom/workspace/Whiteboard'),
   { ssr: false }
 )
-
-function normalizeAppState(savedAppState: any) {
-  if (!savedAppState || typeof savedAppState !== 'object') {
-    return { collaborators: new Map() }
-  }
-
-  const {
-    collaborators,
-    selectedElementIds,
-    selectedGroupIds,
-    editingGroupId,
-    activeEmbeddable,
-    width,
-    height,
-    offsetLeft,
-    offsetTop,
-    ...rest
-  } = savedAppState
-
-  return {
-    ...rest,
-    collaborators: new Map(),
-  }
-}
 
 function Workspace() {
   const [activeTab, setActiveTab] = useState("whiteboard")
@@ -69,7 +46,7 @@ function Workspace() {
       if (data && (Array.isArray(data.elements) || data.appState)) {
         currentApi.updateScene({
           elements: Array.isArray(data.elements) ? data.elements : [],
-          appState: normalizeAppState(data.appState),
+          appState: normalizeLoadedAppState(data.appState),
         })
       }
     } catch (error) {

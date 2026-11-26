@@ -218,6 +218,7 @@ export default function AddNotesPopover({ excalidrawAPI, onClose }: AddNotesPopo
                 editingGroupId: null,
             },
         })
+        excalidrawAPI.setActiveTool({ type: 'selection' })
 
         onClose()
     }

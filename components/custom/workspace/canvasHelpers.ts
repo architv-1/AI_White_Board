@@ -1,4 +1,4 @@
-import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 
 /**
  * Computes canvas coordinates centered in the user's current viewport,
@@ -31,4 +31,93 @@ export function getViewportCenterPosition(
     }
 
     return { x, y }
+}
+
+const TRANSIENT_APP_STATE_KEYS = [
+    'collaborators',
+    'followedBy',
+    'selectedElementIds',
+    'selectedGroupIds',
+    'editingGroupId',
+    'activeEmbeddable',
+    'width',
+    'height',
+    'offsetLeft',
+    'offsetTop',
+    'viewModeEnabled',
+    'zenModeEnabled',
+    'activeTool',
+    'cursorButton',
+    'newElement',
+    'selectionElement',
+    'selectedElementsAreBeingDragged',
+    'resizingElement',
+    'multiElement',
+    'editingTextElement',
+    'editingLinearElement',
+    'pendingImageElementId',
+    'contextMenu',
+    'openMenu',
+    'openPopup',
+    'openSidebar',
+    'openDialog',
+    'pasteDialog',
+    'hoveredElementIds',
+    'selectedLinearElement',
+    'snapLines',
+    'originSnapOffset',
+    'isLoading',
+    'isResizing',
+    'isRotating',
+    'isCropping',
+    'croppingElementId',
+    'errorMessage',
+    'toast',
+    'userToFollow',
+    'searchMatches',
+    'fileHandle',
+    'scrolledOutside',
+    'shouldCacheIgnoreZoom',
+] as const
+
+function stripTransientAppState(rawAppState: any): any {
+    if (!rawAppState || typeof rawAppState !== 'object' || Array.isArray(rawAppState)) {
+        return {}
+    }
+
+    const cleaned: Record<string, any> = { ...rawAppState }
+    for (const key of TRANSIENT_APP_STATE_KEYS) {
+        delete cleaned[key]
+    }
+    return cleaned
+}
+
+/**
+ * Strips ephemeral interaction/panning flags before persisting appState to the database.
+ */
+export function sanitizeAppStateForSave(appState: any): Record<string, any> | null {
+    if (!appState || typeof appState !== 'object' || Array.isArray(appState)) {
+        return null
+    }
+    return stripTransientAppState(appState)
+}
+
+/**
+ * Normalizes saved appState when loading a project so stale viewMode or hand-tool locks never trap editing.
+ */
+export function normalizeLoadedAppState(savedAppState: any) {
+    return {
+        ...stripTransientAppState(savedAppState),
+        viewModeEnabled: false,
+        zenModeEnabled: false,
+        cursorButton: 'up' as const,
+        activeTool: {
+            type: 'selection' as const,
+            customType: null,
+            locked: false,
+            lastActiveTool: null,
+        },
+        collaborators: new Map() as AppState['collaborators'],
+        followedBy: new Set() as AppState['followedBy'],
+    }
 }

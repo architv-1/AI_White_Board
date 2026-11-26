@@ -700,6 +700,7 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
                 selectedElementIds: selectedIds,
             },
         })
+        excalidrawAPI.setActiveTool({ type: 'selection' })
 
         if (convertedElements.length > 0 && typeof excalidrawAPI.scrollToContent === 'function') {
             excalidrawAPI.scrollToContent(convertedElements, {

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
 import { NextRequest } from 'next/server'
+import {
+    normalizeLoadedAppState,
+    sanitizeAppStateForSave,
+} from '../components/custom/workspace/canvasHelpers'
 import { checkRateLimit } from '../lib/rate-limit'
 import {
     isPlainObject,
@@ -122,7 +126,44 @@ async function run() {
         assert.equal(checkRateLimit(otherKey, 3, 60_000).allowed, true)
     }
 
-    console.log('ALL SECURITY REGRESSION TESTS PASSED (19/19 assertions)')
+    // 6. Excalidraw appState sanitization & normalization (prevents viewMode / hand-tool / cursorButton lock)
+    {
+        const dirtyState = {
+            scrollX: 120,
+            scrollY: -40,
+            zoom: { value: 1.5 },
+            viewBackgroundColor: '#ffffff',
+            viewModeEnabled: true,
+            zenModeEnabled: true,
+            cursorButton: 'down',
+            activeTool: { type: 'hand', customType: null, locked: false, lastActiveTool: null },
+            collaborators: new Map(),
+            followedBy: { stale: true },
+            selectedElementIds: { a: true },
+            newElement: { id: 'tmp' },
+        }
+
+        const saved = sanitizeAppStateForSave(dirtyState)
+        assert.ok(saved)
+        assert.equal(saved.scrollX, 120)
+        assert.equal(saved.viewBackgroundColor, '#ffffff')
+        assert.equal('viewModeEnabled' in saved, false)
+        assert.equal('activeTool' in saved, false)
+        assert.equal('cursorButton' in saved, false)
+        assert.equal('zenModeEnabled' in saved, false)
+        assert.equal('followedBy' in saved, false)
+
+        const loaded = normalizeLoadedAppState(dirtyState)
+        assert.equal(loaded.viewModeEnabled, false)
+        assert.equal(loaded.zenModeEnabled, false)
+        assert.equal(loaded.cursorButton, 'up')
+        assert.equal(loaded.activeTool.type, 'selection')
+        assert.equal(loaded.collaborators instanceof Map, true)
+        assert.equal(loaded.followedBy instanceof Set, true)
+        assert.equal((loaded as Record<string, any>).scrollX, 120)
+    }
+
+    console.log('ALL SECURITY & WORKSPACE REGRESSION TESTS PASSED (20/20 test blocks)')
 }
 
 run().catch((err) => {

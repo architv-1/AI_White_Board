@@ -35,6 +35,7 @@ import FloatingProperties from './FloatingProperties';
 import AiFloatingSidebar from './AiFloatingSidebar';
 import AddNotesPopover from './AddNotesPopover';
 import EmojiIconsPicker from './EmojiIconsPicker';
+import { sanitizeAppStateForSave } from './canvasHelpers';
 
 
 const tools = [
@@ -149,7 +150,7 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
       const { elements, appState, files } = latestSceneRef.current
       const payload = JSON.stringify({
         elements,
-        appState: appState ? { ...appState, collaborators: undefined } : null,
+        appState: sanitizeAppStateForSave(appState),
         files,
         projectId: Array.isArray(projectid) ? projectid[0] : projectid,
       })
@@ -178,6 +179,9 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
   }, [projectid])
 
   const toggleDockPanel = (panel: 'notes' | 'emoji' | 'ai') => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     setActiveDockPanel((prev) => (prev === panel ? 'none' : panel))
   }
 
@@ -199,8 +203,9 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
       setSelectedElement(null);
     }
 
-    if (appState?.activeTool?.type && appState.activeTool.type !== activeTool) {
-      setActiveTool(appState.activeTool.type);
+    if (appState?.activeTool?.type) {
+      const nextTool = appState.activeTool.type;
+      setActiveTool((prev) => (prev === nextTool ? prev : nextTool));
     }
 
     // Do not autosave until initial saved whiteboard data has finished loading
@@ -239,7 +244,7 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
     try {
       return await axios.post('/api/whiteboard', {
         elements: elements,
-        appState: appState ? { ...appState, collaborators: undefined } : null,
+        appState: sanitizeAppStateForSave(appState),
         files: files,
         projectId: Array.isArray(projectid) ? projectid[0] : projectid,
         base64ImagePreview
@@ -292,6 +297,10 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
 
   const changeTool = (tool: any) => {
     if (!excalidrawAPI) return;
+    // Clear focus from toolbar button so Space/keyboard shortcuts belong to the canvas
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     setActiveTool(tool);
     excalidrawAPI.setActiveTool({
       type: tool
@@ -485,6 +494,8 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
     <div className="relative w-full h-full overflow-hidden">
       <div className="h-full w-full">
         <Excalidraw
+          viewModeEnabled={false}
+          zenModeEnabled={false}
           //@ts-ignore
           excalidrawAPI={(api) => {
             setExcalidrawAPI(api);
