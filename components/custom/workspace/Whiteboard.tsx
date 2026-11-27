@@ -102,9 +102,11 @@ const Excalidraw = dynamic(
 type Props = {
   onApiReady?: (api: ExcalidrawImperativeAPI) => void
   canSave?: boolean
+  aiCredits?: number | null
+  onAiCreditsChange?: (credits: number) => void
 }
 
-function Whiteboard({ onApiReady, canSave = true }: Props) {
+function Whiteboard({ onApiReady, canSave = true, aiCredits = null, onAiCreditsChange }: Props) {
   const [excalidrawAPI, setExcalidrawAPI] = useState<ExcalidrawImperativeAPI | null>(null);
   const saveTimeRef = useRef<any>(null)
   const canSaveRef = useRef(canSave)
@@ -668,6 +670,9 @@ function Whiteboard({ onApiReady, canSave = true }: Props) {
         <AiFloatingSidebar
           onClose={() => setActiveDockPanel('none')}
           excalidrawAPI={excalidrawAPI}
+          projectId={Array.isArray(projectid) ? projectid[0] : projectid}
+          aiCredits={aiCredits}
+          onAiCreditsChange={onAiCreditsChange}
         />
       )}
     </div>

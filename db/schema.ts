@@ -7,6 +7,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   credits: integer("credits").default(3),
+  maxCredits: integer("max_credits").default(3).notNull(),
 });
 
 export const projects = pgTable("projects", {
@@ -14,6 +15,7 @@ export const projects = pgTable("projects", {
   projectId: varchar("project_id", { length: 255 }).notNull().unique(),
   projectName: varchar("project_name", { length: 255 }).notNull(),
   userEmail: varchar("user_email", { length: 255 }).notNull(),
+  aiCredits: integer("ai_credits").default(3).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -20,13 +20,23 @@ export { AI_TOOLS, AiTools }
 interface AiFloatingSidebarProps {
     onClose?: () => void
     onGenerate?: (tool: string, prompt: string, systemPrompt?: string) => void
+    projectId?: string
+    aiCredits?: number | null
+    onAiCreditsChange?: (credits: number) => void
 }
 
 type Props = {
     excalidrawAPI: ExcalidrawImperativeAPI | null
 }
 
-export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }: Props & AiFloatingSidebarProps) {
+export default function AiFloatingSidebar({
+    onClose,
+    onGenerate,
+    excalidrawAPI,
+    projectId,
+    aiCredits = null,
+    onAiCreditsChange,
+}: Props & AiFloatingSidebarProps) {
     const [selectedTool, setSelectedTool] = useState<string>('mobile')
     const [prompt, setPrompt] = useState<string>('')
     const [loading,setLoading]=useState(false)
@@ -710,8 +720,10 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
         }
     }
 
+    const isOutOfCredits = aiCredits !== null && aiCredits <= 0
+
     const onClickGenerate = async () => {
-        if (!prompt.trim() || loading) return
+        if (!prompt.trim() || loading || isOutOfCredits) return
 
         const currentAiTool = AiTools.find((t) => t.id === selectedTool || t.name === selectedTool) || AiTools[0]
         setLoading(true)
@@ -722,10 +734,15 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
                 userInput: prompt,
                 toolId: currentAiTool?.id,
                 type: currentAiTool?.name,
+                projectId,
             })
 
             console.log(result.data)
             removeAiPlaceholder()
+
+            if (typeof result.data?.aiCredits === 'number') {
+                onAiCreditsChange?.(result.data.aiCredits)
+            }
 
             if (result.data?.success && result.data?.diagramResult) {
                 const validated = validateAndCorrectDiagram(result.data.diagramResult)
@@ -744,8 +761,11 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
             }
         } catch (err: any) {
             console.error('Error in AI generate:', err)
+            if (typeof err?.response?.data?.aiCredits === 'number') {
+                onAiCreditsChange?.(err.response.data.aiCredits)
+            }
             toast.add({
-                title: 'AI request error',
+                title: err?.response?.status === 403 ? 'AI Limit Reached' : 'AI request error',
                 description: err?.response?.data?.error || err?.message || 'Failed to reach AI endpoint.',
             })
         } finally {
@@ -842,10 +862,10 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
                         </span>
                         <button
                             onClick={onClickGenerate}
-                            disabled={!prompt.trim() || loading}
+                            disabled={!prompt.trim() || loading || isOutOfCredits}
                             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#7ee0b3] hover:bg-[#69d4a3] border border-[#5fc797] text-[#0d2e22] text-xs font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
                         >
-                            <span>{loading ? <Loader2 className='w-3.5 h-3.5 animate-spin'/> : 'Generate'}</span>
+                            <span>{loading ? <Loader2 className='w-3.5 h-3.5 animate-spin'/> : isOutOfCredits ? 'Limit reached' : 'Generate'}</span>
                             <ArrowUp size={12} />
                         </button>
                     </div>
@@ -854,7 +874,13 @@ export default function AiFloatingSidebar({ onClose, onGenerate, excalidrawAPI }
 
             {/* 5. Footer */}
             <div className="flex items-center justify-between mt-3 text-[10px] text-gray-400">
-                <span>AI generated content can be edited afterwards</span>
+                <span>
+                    {aiCredits !== null
+                        ? isOutOfCredits
+                            ? '0 Credit Left'
+                            : `${aiCredits} AI ${aiCredits === 1 ? 'use' : 'uses'} left for this project`
+                        : 'AI generated content can be edited afterwards'}
+                </span>
                 <div className="flex items-center gap-1 font-medium">
                     <Sparkles size={10} />
                     <span>AI</span>

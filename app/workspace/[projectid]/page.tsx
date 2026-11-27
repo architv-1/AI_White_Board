@@ -22,6 +22,7 @@ function Workspace() {
   const projectId = Array.isArray(projectid) ? projectid[0] : projectid
 
   const [projectName,setProjectName]=useState('')
+  const [aiCredits, setAiCredits] = useState<number | null>(null)
 
   useEffect(() => {
     if (!projectId || !api) return
@@ -34,6 +35,7 @@ function Workspace() {
       const result = await axios.get('/api/projects?projectId=' + encodeURIComponent(currentProjectId))
 
       setProjectName(result?.data?.projectName || '')
+      setAiCredits(typeof result?.data?.aiCredits === 'number' ? result.data.aiCredits : 3)
       const data = result.data
 
       if (data?.files && typeof data.files === 'object') {
@@ -95,6 +97,8 @@ function Workspace() {
               setApi(newApi)
             }}
             canSave={isDataLoaded}
+            aiCredits={aiCredits}
+            onAiCreditsChange={setAiCredits}
           /> :
 
           <div className="h-full overflow-y-auto">

@@ -18,13 +18,23 @@ import { usePathname } from "next/navigation"
 import { useUser } from "@clerk/nextjs"
 import CreateNewBoardDialog from "./CreateNewBoardDialog"
 import axios from "axios"
-import { useEffect, useState } from "react"
+import { useContext, useEffect, useState } from "react"
+import { UserDetailContext } from "@/context/UserDetailContext"
 
 export function AppSidebar() {
     const path = usePathname()
     const { user } = useUser()
+    const userCtx = useContext(UserDetailContext)
     const [projectCount, setProjectCount] = useState(0)
-    const totalLimit = 3
+
+    const credits =
+        typeof userCtx?.userDetail?.credits === "number"
+            ? Math.max(0, userCtx.userDetail.credits)
+            : 0
+    const maxCredits =
+        typeof userCtx?.userDetail?.maxCredits === "number"
+            ? Math.max(3, userCtx.userDetail.maxCredits)
+            : 3
 
     const fetchProjectCount = async () => {
         try {
@@ -48,7 +58,8 @@ export function AppSidebar() {
         return () => window.removeEventListener("projects-updated", handleProjectsUpdated)
     }, [user])
 
-    const progressValue = Math.min(100, Math.round((projectCount / totalLimit) * 100))
+    const creditScale = Math.max(3, maxCredits, credits)
+    const progressValue = Math.min(100, Math.round((credits / creditScale) * 100))
     return (
         <Sidebar>
             <SidebarHeader>
@@ -113,7 +124,12 @@ export function AppSidebar() {
                 <CreateNewBoardDialog/>
                 <div className="p-4 my-3 rounded-xl border border-[#d6ebe0] bg-[#f4faf7]">
                     <h2 className="text-sm font-medium text-[#1b4334] flex justify-between">
-                        {projectCount} {projectCount === 1 ? "file" : "files"} created <span className="text-[#4a6b5d]">Total {totalLimit}</span>
+                        <span>
+                            {credits}/{creditScale} credits
+                        </span>
+                        <span className="text-[#4a6b5d]">
+                            {projectCount} {projectCount === 1 ? "board" : "boards"}
+                        </span>
                     </h2>
                     <Progress value={progressValue} className="h-2 mt-2 bg-[#d8eee2] [&_[data-slot=progress-indicator]]:bg-[#57cf9c]" />
                 </div>

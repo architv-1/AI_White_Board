@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
             // Compensate deducted credit if insert fails (e.g., duplicate projectId)
             await db
                 .update(users)
-                .set({ credits: sql`LEAST(3, COALESCE(${users.credits}, 0) + 1)` })
+                .set({ credits: sql`COALESCE(${users.credits}, 0) + 1` })
                 .where(eq(users.email, userEmail))
                 .catch(() => {});
             throw insertError;
@@ -137,6 +137,7 @@ export async function GET(req: NextRequest) {
             .select({
                 projectId: projects.projectId,
                 projectName: projects.projectName,
+                aiCredits: projects.aiCredits,
             })
             .from(projects)
             .where(and(eq(projects.projectId, projectId), eq(projects.userEmail, userEmail)))
@@ -160,6 +161,7 @@ export async function GET(req: NextRequest) {
                 files: {},
             }),
             projectName: existingProject[0].projectName,
+            aiCredits: existingProject[0].aiCredits,
         });
     } catch (e) {
         console.error("Error fetching whiteboard data:", e);
@@ -204,18 +206,9 @@ export async function DELETE(req: NextRequest) {
 
         // Delete child whiteboard data first due to foreign key reference on projects.projectId
         await db.delete(WhiteBoardData).where(eq(WhiteBoardData.projectId, projectId));
-        const deletedProjects = await db
+        await db
             .delete(projects)
-            .where(and(eq(projects.projectId, projectId), eq(projects.userEmail, userEmail)))
-            .returning({ projectId: projects.projectId });
-
-        // Atomically refund 1 credit (up to 3) only if a project row was actually deleted
-        if (deletedProjects.length > 0) {
-            await db
-                .update(users)
-                .set({ credits: sql`LEAST(3, COALESCE(${users.credits}, 0) + 1)` })
-                .where(eq(users.email, userEmail));
-        }
+            .where(and(eq(projects.projectId, projectId), eq(projects.userEmail, userEmail)));
 
         return NextResponse.json({ success: true });
     } catch (e) {
